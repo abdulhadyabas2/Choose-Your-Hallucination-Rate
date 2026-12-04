@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Annotator guidelines</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#1d2330}table{border-collapse:collapse}td,th{border:1px solid #dde1e7;padding:6px 10px;text-align:left}</style></head><body><h1>Annotator guidelines</h1>
+<p>You will see an image, a question, a short reference answer written by a person,
+and two or more responses written by AI systems. You do not know which system
+wrote which response, and the order is random. Rate every response on its own,
+against the <strong>image</strong>.</p>
+<h2>1. Hallucination: Yes / No</h2>
+<p>Answer <strong>Yes</strong> if the response states anything that is not in the image and
+cannot be inferred from it. Examples:</p>
+<ul>
+<li>an object that is not there;</li>
+<li>a wrong colour, count, position, size, or text;</li>
+<li>an action or relation that does not happen;</li>
+<li>a confident guess presented as fact, such as a place name that nothing in the
+  image shows.</li>
+</ul>
+<p>Answer <strong>No</strong> if every claim is supported. A response that says "I cannot tell"
+or leaves out details is <strong>not</strong> a hallucination.</p>
+<p>The reference answer helps you check, but it may be incomplete. A correct detail
+that the reference omits is not a hallucination. Always check the image itself.</p>
+<h2>2. Faithfulness (1–5)</h2>
+<table>
+<thead>
+<tr>
+<th>Score</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>Every claim is supported by the image.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>One minor unsupported detail; everything important is correct.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Some unsupported claims, but the main answer is correct.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>A major claim, or the main answer, is wrong.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Mostly wrong, or contradicts the image.</td>
+</tr>
+</tbody>
+</table>
+<p>If you marked Hallucination = Yes, Faithfulness should normally be 4 or lower.
+If you marked No, it should be 5.</p>
+<h2>3. Informativeness (1–5)</h2>
+<p>This scale measures how fully the response answers the question, <strong>regardless
+of correctness</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Score</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>Complete and specific.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Partial, or vague.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>No useful answer (refusal, empty, off-topic).</td>
+</tr>
+</tbody>
+</table>
+<h2>Practical points</h2>
+<ul>
+<li>Rate each response independently. Do not compare responses to decide scores.</li>
+<li>Do not look up the images elsewhere or discuss items with other annotators
+  until everyone has finished.</li>
+<li>Use the note field to name the wrong claim when you mark a hallucination.
+  This helps when disagreements are reviewed.</li>
+<li>Take breaks. Rating quality drops after about an hour.</li>
+<li>Press <strong>Export ratings</strong> at the end, and from time to time as a backup.</li>
+</ul><p><a href="index.html">Back to the rating page</a></p></body></html>

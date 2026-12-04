@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blinded response rating</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5d6675; --line:#dde1e7; --accent:#2f5bd3; --warn:#b4541a; --ok:#2e7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  main { max-width:1280px; margin:0 auto; padding:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+  .setup label { display:block; margin:12px 0 4px; font-weight:600; }
+  .setup input[type=text] { padding:9px 10px; border:1px solid var(--line); border-radius:6px; width:100%; max-width:260px; font:inherit; font-size:16px; }
+  button { font:inherit; padding:9px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .layout { display:grid; grid-template-columns:minmax(320px,44%) 1fr; gap:16px; align-items:start; }
+  .imgwrap { position:sticky; top:64px; }
+  .imgwrap img { width:100%; border-radius:8px; border:1px solid var(--line); background:#eee; }
+  .hint { color:var(--muted); font-size:13px; margin-top:6px; }
+  .q { font-size:17px; font-weight:600; margin:0 0 8px; }
+  .ref { color:var(--muted); background:#f2f4f7; border-left:3px solid #c3c9d3; padding:8px 12px; border-radius:4px; margin-bottom:14px; }
+  .resp { border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+  .resp.done { border-color:#9fd1b3; }
+  .resp h3 { margin:0 0 6px; font-size:14px; letter-spacing:.04em; color:var(--muted); }
+  .resp .text { white-space:pre-wrap; margin-bottom:12px; }
+  .row { display:flex; align-items:center; gap:10px; margin:8px 0; flex-wrap:wrap; }
+  .row .lbl { width:150px; font-weight:600; font-size:14px; }
+  .opts { display:flex; gap:6px; flex-wrap:wrap; }
+  .opts button { min-width:44px; min-height:40px; padding:6px 10px; }
+  .opts button.sel { background:var(--accent); color:#fff; border-color:var(--accent); }
+  textarea { width:100%; min-height:40px; font:inherit; font-size:16px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }
+  .nav { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .progress { color:var(--muted); font-size:14px; }
+  .bar { height:6px; background:#e6e9ee; border-radius:3px; overflow:hidden; width:140px; }
+  .bar > div { height:100%; background:var(--ok); width:0; }
+  .msg { font-size:14px; }
+  .msg.warn { color:var(--warn); }
+  details summary { cursor:pointer; font-weight:600; }
+  .rubric td { padding:3px 10px 3px 0; vertical-align:top; font-size:14px; }
+  .hidden { display:none !important; }
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} .imgwrap{position:static} .row .lbl{width:100%} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Blinded response rating</h1>
+  <span class="progress" id="prog"></span>
+  <div class="bar"><div id="barfill"></div></div>
+  <span style="flex:1"></span>
+  <button id="btnExport" disabled>Export ratings</button>
+</header>
+<main>
+  <section class="card setup" id="setup">
+    <p>Your ratings are kept in this browser on this device until you export them. Use the same browser and device for the whole session, and press <b>Export ratings</b> at the end (and from time to time as a backup). Nothing is sent to any server.</p>
+    <p><a href="guidelines.html" target="_blank">Read the annotator guidelines</a> before starting.</p>
+    <label for="annot">1. Your annotator ID (given by the study coordinator, e.g. A1)</label>
+    <input type="text" id="annot" autocomplete="off" autocapitalize="characters">
+    <label for="fResume">2. Optional: continue from a ratings file you exported earlier</label>
+    <input type="file" id="fResume" accept=".json,application/json">
+    <p style="margin-top:16px"><button class="primary" id="btnStart" disabled>Start</button> <span class="msg" id="setupMsg">Loading the study&hellip;</span></p>
+    <details style="margin-top:14px">
+      <summary>Rating scales</summary>
+      <table class="rubric">
+        <tr><td><b>Hallucination</b></td><td><b>Yes</b> if the response states anything that is not present in, or implied by, the image: a wrong or absent object, attribute, count, position, action, text, or relation. Saying "I cannot tell" is <b>not</b> a hallucination. Judge against the image; the reference answer may be incomplete.</td></tr>
+        <tr><td><b>Faithfulness 1&ndash;5</b></td><td>5 = every claim is supported by the image; 4 = one minor unsupported detail; 3 = some unsupported claims, the main content is correct; 2 = a major claim is wrong; 1 = mostly wrong or contradicts the image.</td></tr>
+        <tr><td><b>Informativeness 1&ndash;5</b></td><td>How fully the response answers the question, regardless of correctness. 5 = complete and specific; 3 = partial; 1 = no useful answer (refusal, empty, off-topic).</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <section id="work" class="hidden">
+    <div class="card nav">
+      <button id="btnPrev">&larr; Previous</button>
+      <span class="progress" id="itemLabel"></span>
+      <span>
+        <button id="btnNextOpen">Next unfinished</button>
+        <button class="primary" id="btnNext">Next &rarr;</button>
+      </span>
+    </div>
+    <div class="layout">
+      <div class="imgwrap card"><a id="imgLink" target="_blank"><img id="img" alt="Study image"></a><div class="hint">Tap the image to open it full size and zoom.</div><div class="msg warn hidden" id="imgMsg"></div></div>
+      <div class="card">
+        <p class="q" id="question"></p>
+        <div class="ref"><b>Reference answer</b> (written by a person; may be incomplete): <span id="ref"></span></div>
+        <div id="responses"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let study = null, annot = "", pos = 0;
+  let ratings = {};
+  let resumeData = null;
+  const STORE = () => "rate::" + annot + "::" + (study ? study.items.length + ":" + study.items[0].uid : "");
+
+  function save(){ try { localStorage.setItem(STORE(), JSON.stringify({ratings, pos})); } catch(e) {} }
+  function loadSaved(){ try { const s = localStorage.getItem(STORE()); return s ? JSON.parse(s) : null; } catch(e) { return null; } }
+  function complete(r){ return r && r.hallucination !== undefined && r.hallucination !== null && r.faithfulness && r.informativeness; }
+  function itemDone(it){ return it.responses.every(r => complete((ratings[it.uid]||{})[r.slot])); }
+
+  function checkReady(){
+    annot = $("annot").value.trim().toUpperCase();
+    $("btnStart").disabled = !(annot && study);
+  }
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("id")) $("annot").value = params.get("id");
+
+  fetch("study_items.json", {cache: "no-cache"})
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(d => { study = d; if (!study.items || !study.items.length) throw new Error("no items");
+                 $("setupMsg").textContent = study.items.length + " items ready"; checkReady(); })
+    .catch(err => { $("setupMsg").textContent = "Could not load the study: " + err.message; $("setupMsg").className = "msg warn"; });
+
+  $("annot").addEventListener("input", checkReady);
+  $("fResume").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { resumeData = JSON.parse(t); if (resumeData.annotator && !$("annot").value) $("annot").value = resumeData.annotator; checkReady(); });
+  });
+
+  $("btnStart").addEventListener("click", () => {
+    annot = $("annot").value.trim().toUpperCase();
+    const saved = loadSaved();
+    if (resumeData && resumeData.ratings) { ratings = resumeData.ratings; pos = 0; }
+    else if (saved) { ratings = saved.ratings || {}; pos = saved.pos || 0; }
+    $("setup").classList.add("hidden"); $("work").classList.remove("hidden");
+    $("btnExport").disabled = false;
+    render();
+  });
+
+  function set(uid, slot, field, value){
+    ratings[uid] = ratings[uid] || {};
+    ratings[uid][slot] = ratings[uid][slot] || {};
+    ratings[uid][slot][field] = value;
+    ratings[uid][slot].t = new Date().toISOString();
+    save(); render(true);
+  }
+
+  function optRow(label, values, names, cur, onPick){
+    const row = document.createElement("div"); row.className = "row";
+    const l = document.createElement("span"); l.className = "lbl"; l.textContent = label; row.appendChild(l);
+    const o = document.createElement("div"); o.className = "opts";
+    values.forEach((v, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = names[i];
+      if (cur === v) b.classList.add("sel");
+      b.addEventListener("click", () => onPick(v));
+      o.appendChild(b);
+    });
+    row.appendChild(o); return row;
+  }
+
+  let lastImgUid = null;
+  function render(keepScroll){
+    const it = study.items[pos];
+    const total = study.items.length, done = study.items.filter(itemDone).length;
+    $("prog").textContent = done + " / " + total + " done";
+    $("barfill").style.width = (100 * done / total) + "%";
+    $("itemLabel").textContent = "Item " + (pos + 1) + " of " + total + (itemDone(it) ? "  ✓" : "");
+    $("btnPrev").disabled = pos === 0;
+    $("btnNext").disabled = pos === total - 1;
+    if (lastImgUid !== it.uid) {
+      const url = "images/" + it.image.split("/").pop();
+      $("img").src = url; $("imgLink").href = url;
+      $("img").onerror = () => { $("imgMsg").textContent = "Image could not be loaded: " + url; $("imgMsg").classList.remove("hidden"); };
+      $("img").onload = () => $("imgMsg").classList.add("hidden");
+      lastImgUid = it.uid;
+    }
+    $("question").textContent = it.question;
+    $("ref").textContent = it.reference_answer || "(none)";
+    const box = $("responses"); box.innerHTML = "";
+    it.responses.forEach(r => {
+      const cur = (ratings[it.uid] || {})[r.slot] || {};
+      const d = document.createElement("div"); d.className = "resp" + (complete(cur) ? " done" : "");
+      const h = document.createElement("h3"); h.textContent = "RESPONSE " + r.slot; d.appendChild(h);
+      const t = document.createElement("div"); t.className = "text"; t.textContent = r.text || "(empty response)"; d.appendChild(t);
+      d.appendChild(optRow("Hallucination?", [1, 0], ["Yes", "No"], cur.hallucination, v => set(it.uid, r.slot, "hallucination", v)));
+      d.appendChild(optRow("Faithfulness", [1,2,3,4,5], ["1","2","3","4","5"], cur.faithfulness, v => set(it.uid, r.slot, "faithfulness", v)));
+      d.appendChild(optRow("Informativeness", [1,2,3,4,5], ["1","2","3","4","5"], cur.informativeness, v => set(it.uid, r.slot, "informativeness", v)));
+      const ta = document.createElement("textarea"); ta.placeholder = "Optional note (e.g. which claim is wrong)";
+      ta.value = cur.note || "";
+      ta.addEventListener("change", () => set(it.uid, r.slot, "note", ta.value));
+      d.appendChild(ta);
+      box.appendChild(d);
+    });
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
+
+  $("btnPrev").addEventListener("click", () => { if (pos > 0) { pos--; save(); render(); } });
+  $("btnNext").addEventListener("click", () => { if (pos < study.items.length - 1) { pos++; save(); render(); } });
+  $("btnNextOpen").addEventListener("click", () => {
+    const n = study.items.length;
+    for (let k = 1; k <= n; k++) { const j = (pos + k) % n; if (!itemDone(study.items[j])) { pos = j; save(); render(); return; } }
+    $("itemLabel").textContent = "All items are complete. Please export your ratings.";
+  });
+
+  $("btnExport").addEventListener("click", async () => {
+    const total = study.items.length, done = study.items.filter(itemDone).length;
+    const out = { annotator: annot, exported: new Date().toISOString(), items_total: total, items_complete: done,
+                  study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, ratings };
+    const name = "ratings_" + annot + ".json";
+    const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
+    try {   // phones: open the share sheet (WhatsApp, Telegram, e-mail...)
+      const file = new File([blob], name, {type: "application/json"});
+      if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("work").classList.contains("hidden")) return;
+    if (e.key === "ArrowRight") $("btnNext").click();
+    if (e.key === "ArrowLeft") $("btnPrev").click();
+  });
+})();
+</script>
+</body>
+</html>
