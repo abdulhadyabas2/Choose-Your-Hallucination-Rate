@@ -44,24 +44,28 @@
   .hidden { display:none !important; }
   @media (max-width:900px){ .layout{grid-template-columns:1fr} .imgwrap{position:static} .row .lbl{width:100%} }
 </style>
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
 <header>
-  <h1>Blinded response rating</h1>
+  <span class="mark" aria-hidden="true"></span><h1>Evaluation Studio</h1>
   <span class="progress" id="prog"></span>
   <div class="bar"><div id="barfill"></div></div>
   <span style="flex:1"></span>
   <button id="btnExport" disabled>Export ratings</button>
 </header>
 <main>
-  <section class="card setup" id="setup">
-    <p>Your ratings are kept in this browser on this device until you export them. Use the same browser and device for the whole session, and press <b>Export ratings</b> at the end (and from time to time as a backup). Nothing is sent to any server.</p>
-    <p><a href="guidelines.html" target="_blank">Read the annotator guidelines</a> before starting.</p>
-    <label for="annot">1. Your annotator ID (given by the study coordinator, e.g. A1)</label>
-    <input type="text" id="annot" autocomplete="off" autocapitalize="characters">
-    <label for="fResume">2. Optional: continue from a ratings file you exported earlier</label>
-    <input type="file" id="fResume" accept=".json,application/json">
-    <p style="margin-top:16px"><button class="primary" id="btnStart" disabled>Start</button> <span class="msg" id="setupMsg">Loading the study&hellip;</span></p>
+  <section class="setup" id="setup">
+    <div class="cover"><h2>Visual response<br><em>evaluation.</em></h2><p>Inspect each image and rate two anonymous responses.</p></div>
+    <div class="entry"><h2>Start your session</h2>
+    <p>Progress is saved in this browser. Completing the study downloads your ratings under your annotator name.</p>
+    <a href="guidelines.html" target="_blank">Read the rating guide &#8599;</a>
+    <label for="annot">Annotator name or assigned ID</label>
+    <input type="text" id="annot" placeholder="Enter your name or ID" autocomplete="off">
+    <details><summary>Resume from an exported file</summary>
+    <label for="fResume">Choose a ratings file</label>
+    <input type="file" id="fResume" accept=".json,application/json"></details>
+    <p style="margin-top:16px"><button class="primary" id="btnStart" disabled>Open workspace &rarr;</button> <span class="msg" id="setupMsg">Loading the study&hellip;</span></p>
     <details style="margin-top:14px">
       <summary>Rating scales</summary>
       <table class="rubric">
@@ -69,11 +73,11 @@
         <tr><td><b>Faithfulness 1&ndash;5</b></td><td>5 = every claim is supported by the image; 4 = one minor unsupported detail; 3 = some unsupported claims, the main content is correct; 2 = a major claim is wrong; 1 = mostly wrong or contradicts the image.</td></tr>
         <tr><td><b>Informativeness 1&ndash;5</b></td><td>How fully the response answers the question, regardless of correctness. 5 = complete and specific; 3 = partial; 1 = no useful answer (refusal, empty, off-topic).</td></tr>
       </table>
-    </details>
+    </details></div>
   </section>
 
   <section id="work" class="hidden">
-    <div class="card nav">
+    <p class="hidden result" id="finished" role="status"></p><div class="card nav">
       <button id="btnPrev">&larr; Previous</button>
       <span class="progress" id="itemLabel"></span>
       <span>
@@ -98,8 +102,9 @@
   const $ = id => document.getElementById(id);
   let study = null, annot = "", pos = 0;
   let ratings = {};
+  let completionExported = false;
   let resumeData = null;
-  const STORE = () => "rate::" + annot + "::" + (study ? study.items.length + ":" + study.items[0].uid : "");
+  const STORE = () => "rate::" + annot.toUpperCase() + "::" + (study ? study.items.length + ":" + study.items[0].uid : "");
 
   function save(){ try { localStorage.setItem(STORE(), JSON.stringify({ratings, pos})); } catch(e) {} }
   function loadSaved(){ try { const s = localStorage.getItem(STORE()); return s ? JSON.parse(s) : null; } catch(e) { return null; } }
@@ -107,7 +112,7 @@
   function itemDone(it){ return it.responses.every(r => complete((ratings[it.uid]||{})[r.slot])); }
 
   function checkReady(){
-    annot = $("annot").value.trim().toUpperCase();
+    annot = $("annot").value.trim();
     $("btnStart").disabled = !(annot && study);
   }
 
@@ -127,12 +132,13 @@
   });
 
   $("btnStart").addEventListener("click", () => {
-    annot = $("annot").value.trim().toUpperCase();
+    annot = $("annot").value.trim();
     const saved = loadSaved();
     if (resumeData && resumeData.ratings) { ratings = resumeData.ratings; pos = 0; }
     else if (saved) { ratings = saved.ratings || {}; pos = saved.pos || 0; }
     $("setup").classList.add("hidden"); $("work").classList.remove("hidden");
     $("btnExport").disabled = false;
+    completionExported = study.items.every(itemDone);
     render();
   });
 
@@ -142,6 +148,12 @@
     ratings[uid][slot][field] = value;
     ratings[uid][slot].t = new Date().toISOString();
     save(); render(true);
+    if (field !== "note" && study.items.every(itemDone) && !completionExported) {
+      completionExported = true;
+      exportRatings();
+      $("finished").textContent = "Evaluation complete. Download requested for " + filename() + ". Use Export ratings to save another copy.";
+      $("finished").classList.remove("hidden");
+    }
   }
 
   function optRow(label, values, names, cur, onPick){
@@ -150,6 +162,7 @@
     const o = document.createElement("div"); o.className = "opts";
     values.forEach((v, i) => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = names[i];
+      b.setAttribute("aria-pressed", String(cur === v));
       if (cur === v) b.classList.add("sel");
       b.addEventListener("click", () => onPick(v));
       o.appendChild(b);
@@ -201,20 +214,22 @@
     $("itemLabel").textContent = "All items are complete. Please export your ratings.";
   });
 
-  $("btnExport").addEventListener("click", async () => {
+  function filename(){
+    const safe = annot.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "");
+    return "ratings_" + (safe || "annotator") + ".json";
+  }
+  function exportRatings(){
     const total = study.items.length, done = study.items.filter(itemDone).length;
     const out = { annotator: annot, exported: new Date().toISOString(), items_total: total, items_complete: done,
                   study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, ratings };
-    const name = "ratings_" + annot + ".json";
+    const name = filename();
     const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
-    try {   // phones: open the share sheet (WhatsApp, Telegram, e-mail...)
-      const file = new File([blob], name, {type: "application/json"});
-      if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); return; }
-    } catch (e) { if (e && e.name === "AbortError") return; }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-  });
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  $("btnExport").addEventListener("click", exportRatings);
 
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("work").classList.contains("hidden")) return;
