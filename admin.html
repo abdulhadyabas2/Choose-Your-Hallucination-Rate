@@ -114,7 +114,7 @@
           <h3 style="margin:0">Live Visitors &amp; Annotator Progress</h3>
           <span id="trackerStatus" style="font-size:13px;color:var(--muted)"></span>
         </div>
-        <button id="btnConfigTracker" type="button" style="font-size:13px;padding:6px 11px">Tracker URL</button>
+        <span style="display:flex;gap:8px"><button id="btnExportSessions" type="button" style="font-size:13px;padding:6px 11px" disabled>Export sessions CSV</button><button id="btnConfigTracker" type="button" style="font-size:13px;padding:6px 11px">Tracker URL</button></span>
       </div>
       <div id="trackerConfigBox" class="dash-inline hidden" style="margin-bottom:12px">
         <input type="url" id="trackerInput2" placeholder="https://study-tracker.your-subdomain.workers.dev">
@@ -181,7 +181,7 @@
 
   let ghToken = "";
   let ghUser = null;
-  let decryptedRecords = [];
+  let decryptedRecords = []; let liveSessions = [];
 
   function activeTrackerUrl() {
     const saved = (localStorage.getItem(TRACKER_KEY) || "").trim();
@@ -318,7 +318,7 @@
     el.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Overview chart">${rows}</svg>`;
   }
 
-  function renderSessionsTable(sessions) {
+  function renderSessionsTable(sessions) { liveSessions = Array.isArray(sessions) ? sessions : []; $("btnExportSessions").disabled = !liveSessions.length;
     const body = $("sessionsBody");
     body.replaceChildren();
     if (!sessions.length) {
@@ -504,7 +504,8 @@
   $("btnSaveTracker").addEventListener("click", () => saveTracker($("trackerInput").value));
   $("btnSaveTracker2").addEventListener("click", () => saveTracker($("trackerInput2").value));
   $("btnClearTracker").addEventListener("click", () => saveTracker(""));
-  $("btnConfigTracker").addEventListener("click", () => $("trackerConfigBox").classList.toggle("hidden"));
+  $("btnConfigTracker").addEventListener("click", () => $("trackerConfigBox").classList.toggle("hidden")); function csvCell(value) { const text = value == null ? "" : String(value); return '"' + text.replace(/"/g, '""') + '"'; } $("btnExportSessions").addEventListener("click", () => { if (!liveSessions.length) return; const headers = ["annotator","session_id","status","items_complete","items_total","progress_percent","first_seen","last_seen","completed_at","visit_day"]; const rows = liveSessions.map(s => { const total = Number(s.total) || 96; const done = Number(s.done) || 0; const pct = total > 0 ? Math.min(100, (100 * done) / total).toFixed(2) : "0.00"; return [s.annotator || "",s.sid || "",s.status || "",done,total,pct,s.firstSeen || "",s.lastSeen || "",s.completedAt || "",s.visitDay || ""]; }); const csv = "\ufeff" + [headers,...rows].map(row => row.map(csvCell).join(",")).join("
+"); const blob = new Blob([csv],{type:"text/csv;charset=utf-8"}); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download="live_annotator_sessions_"+new Date().toISOString().slice(0,10)+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),30000); });
 
   // --- Decrypt archived submissions with coordinator .pem ---
   $("key").onchange = async event => {
