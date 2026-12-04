@@ -45,6 +45,7 @@
   @media (max-width:900px){ .layout{grid-template-columns:1fr} .imgwrap{position:static} .row .lbl{width:100%} }
 </style>
 <link rel="stylesheet" href="studio.css">
+<script src="tracker-config.js"></script>
 </head>
 <body>
 <header>
@@ -53,6 +54,7 @@
   <div class="bar"><div id="barfill"></div></div>
   <span style="flex:1"></span>
   <button id="btnExport" disabled>Export ratings</button>
+  <a class="hdr-btn" href="admin.html">Dashboard</a>
 </header>
 <main>
   <section class="setup" id="setup">
@@ -118,6 +120,48 @@
   let resumeData = null;
   const STORE = () => "rate::" + annot.toUpperCase() + "::" + (study ? study.items.length + ":" + study.items[0].uid : "");
 
+  function getSid(){
+    try {
+      let sid = localStorage.getItem("rate::sid");
+      if (!sid) {
+        sid = (crypto.randomUUID ? crypto.randomUUID() : ("s_" + Math.random().toString(36).slice(2) + Date.now().toString(36)));
+        localStorage.setItem("rate::sid", sid);
+      }
+      return sid;
+    } catch(e) { return ""; }
+  }
+  const SID = getSid();
+  let trackTimer = null, trackStarted = false, lastTrackedSig = "";
+  function trackerEndpoint(){
+    const base = (window.STUDY_CONFIG && window.STUDY_CONFIG.trackerUrl) ? window.STUDY_CONFIG.trackerUrl.trim().replace(/\/+$/, "") : "";
+    return base ? (base + "/event") : "";
+  }
+  function sendTrack(force){
+    const url = trackerEndpoint();
+    if (!url || !SID) return;
+    const total = study ? study.items.length : 96;
+    const done = (study && trackStarted) ? study.items.filter(itemDone).length : 0;
+    const status = done >= total ? "completed" : (done > 0 ? "in_progress" : "visited");
+    const sig = [status, done, total, annot, trackStarted].join("|");
+    if (!force && sig === lastTrackedSig) return;
+    lastTrackedSig = sig;
+    try {
+      fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ sid: SID, status, done, total, started: trackStarted, annotator: annot }),
+        keepalive: true
+      }).catch(() => {});
+    } catch(e) {}
+  }
+  function scheduleTrack(immediate){
+    clearTimeout(trackTimer);
+    if (immediate) { sendTrack(false); return; }
+    trackTimer = setTimeout(() => sendTrack(false), 2500);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sendTrack(false); });
+  window.addEventListener("pagehide", () => sendTrack(false));
+
   function save(){ try { localStorage.setItem(STORE(), JSON.stringify({ratings, pos})); } catch(e) {} }
   function loadSaved(){ try { const s = localStorage.getItem(STORE()); return s ? JSON.parse(s) : null; } catch(e) { return null; } }
   function complete(r){ return r && r.hallucination !== undefined && r.hallucination !== null && r.faithfulness && r.informativeness; }
@@ -134,8 +178,8 @@
   fetch("study_items.json", {cache: "no-cache"})
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(d => { study = d; if (!study.items || !study.items.length) throw new Error("no items");
-                 $("setupMsg").textContent = study.items.length + " items ready"; checkReady(); })
-    .catch(err => { $("setupMsg").textContent = "Could not load the study: " + err.message; $("setupMsg").className = "msg warn"; });
+                 $("setupMsg").textContent = study.items.length + " items ready"; checkReady(); sendTrack(true); })
+    .catch(err => { $("setupMsg").textContent = "Could not load the study: " + err.message; $("setupMsg").className = "msg warn"; sendTrack(true); });
 
   $("annot").addEventListener("input", checkReady);
   $("fResume").addEventListener("change", e => {
@@ -148,10 +192,12 @@
     const saved = loadSaved();
     if (resumeData && resumeData.ratings) { ratings = resumeData.ratings; pos = 0; }
     else if (saved) { ratings = saved.ratings || {}; pos = saved.pos || 0; }
+    trackStarted = true;
     $("setup").classList.add("hidden"); $("work").classList.remove("hidden");
     $("btnExport").disabled = false;
     completionExported = study.items.every(itemDone);
     render();
+    scheduleTrack(true);
   });
 
   function set(uid, slot, field, value){
@@ -161,7 +207,9 @@
     ratings[uid][slot].t = new Date().toISOString();
     $("handoff").hidden = true;
     save(); render(true);
-    if (field !== "note" && study.items.every(itemDone) && !completionExported) {
+    const allDone = study.items.every(itemDone);
+    scheduleTrack(allDone);
+    if (field !== "note" && allDone && !completionExported) {
       completionExported = true;
       exportRatings();
       $("finished").textContent = "Evaluation complete. Download requested for " + filename() + ". Use Export ratings to save another copy.";

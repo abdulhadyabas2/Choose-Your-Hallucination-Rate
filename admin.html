@@ -1,54 +1,623 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Study coordinator</title><link rel="stylesheet" href="studio.css">
-<body class="guide"><main><h1>Completed evaluations</h1>
-<p>Select your private key to read archived results. The key stays in your browser.</p>
-<label>Coordinator key <input type="file" id="key" accept=".pem"></label>
-<p id="status" role="status"></p><ul id="results"></ul></main>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Evaluation Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header h1 { margin: 0 8px 0 0; }
+  button { font: inherit; padding: 9px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .card { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .hidden { display: none !important; }
+  .msg { font-size: 14px; margin-top: 8px; }
+  .msg.warn { color: #b4541a; }
+  .msg.ok { color: #237654; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+</style>
+<link rel="stylesheet" href="studio.css">
+<script src="tracker-config.js"></script>
+</head>
+<body>
+<header>
+  <span class="mark" aria-hidden="true"></span>
+  <h1>Evaluation Studio</h1>
+  <a class="hdr-btn" href="index.html">&larr; Study</a>
+  <a class="hdr-btn active" href="admin.html">Dashboard</a>
+  <span style="flex:1"></span>
+  <span id="userPill" class="user-pill hidden">
+    <img id="userAvatar" alt="">
+    <span id="userName"></span>
+  </span>
+  <button id="btnRefresh" class="hdr-btn-ghost hidden" type="button">Refresh</button>
+  <button id="btnSignOut" class="hdr-btn-ghost hidden" type="button">Sign out</button>
+</header>
+
+<main>
+  <section id="authView" class="card dash-auth">
+    <h2>Coordinator Dashboard</h2>
+    <p style="color:var(--muted)">Restricted to GitHub account <b>@abdulhadyabas2</b>. Sign in with your GitHub Personal Access Token to view visitor analytics, active progress, charts, and archived evaluations.</p>
+    <label for="ghToken">GitHub Personal Access Token</label>
+    <input type="password" id="ghToken" placeholder="ghp_... or github_pat_..." autocomplete="off">
+    <label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px;cursor:pointer">
+      <input type="checkbox" id="rememberToken"> Keep signed in on this browser
+    </label>
+    <p style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button id="btnSignIn" class="primary" type="button">Sign in with GitHub</button>
+      <a href="https://github.com/settings/tokens/new?description=Evaluation%20Studio%20Dashboard&scopes=read:user" target="_blank" rel="noopener">Create token on GitHub &#8599;</a>
+    </p>
+    <p id="authMsg" class="msg" role="status"></p>
+  </section>
+
+  <section id="dashView" class="hidden">
+    <div id="trackerNotice" class="notice hidden">
+      <b>Live visitor &amp; in-progress tracking is not connected yet.</b>
+      Completed submissions from GitHub are shown below. To track all visitors and in-progress annotators across devices, deploy <code>human_eval/cloudflare-worker</code> and paste its URL here:
+      <div class="dash-inline">
+        <input type="url" id="trackerInput" placeholder="https://study-tracker.your-subdomain.workers.dev">
+        <button id="btnSaveTracker" class="primary" type="button">Save Worker URL</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Visited</div>
+        <div class="kpi-val" id="kpiVisited">—</div>
+        <div class="kpi-sub" id="kpiVisitedSub">Waiting for tracker</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">In Progress</div>
+        <div class="kpi-val" id="kpiInProgress">—</div>
+        <div class="kpi-sub" id="kpiInProgressSub">Currently rating items</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Completed</div>
+        <div class="kpi-val" id="kpiCompleted">—</div>
+        <div class="kpi-sub" id="kpiCompletedSub">GitHub archive + tracker</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Completion Rate</div>
+        <div class="kpi-val" id="kpiRate">—</div>
+        <div class="kpi-sub" id="kpiRateSub">Of total visitors</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Overview: Visited vs In Progress vs Completed</h3>
+        <p class="chart-sub">Overall participant funnel</p>
+        <div id="chartOverview"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Visitors Over Time</h3>
+        <p class="chart-sub">Unique visitors by first visit date</p>
+        <div id="chartVisitors"></div>
+      </div>
+      <div class="chart-card">
+        <h3>In-Progress Distribution</h3>
+        <p class="chart-sub">Annotators grouped by items completed</p>
+        <div id="chartProgress"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Completed Evaluations Over Time</h3>
+        <p class="chart-sub">Completed &amp; archived submissions by date</p>
+        <div id="chartCompleted"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+        <div>
+          <h3 style="margin:0">Live Visitors &amp; Annotator Progress</h3>
+          <span id="trackerStatus" style="font-size:13px;color:var(--muted)"></span>
+        </div>
+        <button id="btnConfigTracker" type="button" style="font-size:13px;padding:6px 11px">Tracker URL</button>
+      </div>
+      <div id="trackerConfigBox" class="dash-inline hidden" style="margin-bottom:12px">
+        <input type="url" id="trackerInput2" placeholder="https://study-tracker.your-subdomain.workers.dev">
+        <button id="btnSaveTracker2" class="primary" type="button">Save &amp; Reload</button>
+        <button id="btnClearTracker" type="button">Clear</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Annotator / Session</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>First Visited</th>
+              <th>Last Active</th>
+            </tr>
+          </thead>
+          <tbody id="sessionsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px">Completed Evaluations (GitHub Archive)</h3>
+      <p style="color:var(--muted);margin:0 0 12px">Select your coordinator private key (<code>.pem</code>) to decrypt archived submissions in your browser.</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label style="margin:0">Coordinator key <input type="file" id="key" accept=".pem"></label>
+        <button id="btnDownloadAll" class="hidden" type="button">Download all decrypted JSON</button>
+      </div>
+      <p id="status" class="msg" role="status"></p>
+      <div class="tbl-wrap">
+        <table class="dash-table hidden" id="archiveTable">
+          <thead>
+            <tr>
+              <th>Annotator</th>
+              <th>Exported</th>
+              <th>Hallucination %</th>
+              <th>Avg Faithfulness</th>
+              <th>Avg Informativeness</th>
+              <th>File</th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
 <script>
-const decode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
-const repo = "https://api.github.com/repos/abdulhadyabas2/Choose-Your-Hallucination-Rate";
-async function get(url) {
-  const response = await fetch(url, {cache:"no-store"});
-  if (!response.ok) throw Error("Could not load archived results (" + response.status + ").");
-  return response.json();
-}
-document.querySelector("#key").onchange = async event => {
-  const status = document.querySelector("#status"), list = document.querySelector("#results");
-  list.replaceChildren(); status.textContent = "Reading archive…";
-  try {
-    const pem = await event.target.files[0].text();
-    const key = await crypto.subtle.importKey("pkcs8",decode(pem.replace(/-----[^-]+-----|\s/g,"")),
-      {name:"RSA-OAEP",hash:"SHA-256"},false,["unwrapKey"]);
-    const pub = await crypto.subtle.importKey("jwk", await get("ratings-public.json"),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
-    // Prove the selected key belongs to this study even when there are no submissions.
-    const probe = await crypto.subtle.encrypt("RSA-OAEP",pub,new Uint8Array(32));
-    await crypto.subtle.unwrapKey("raw",probe,key,"RSA-OAEP","AES-GCM",false,["decrypt"]);
-    const study = await get("study_items.json");
-    const tree = await get(repo + "/git/trees/gh-pages?recursive=1");
-    if (tree.truncated) throw Error("Archive listing is incomplete.");
-    const seen = new Set(); let invalid = 0;
-    for (const entry of tree.tree.filter(e => /^ratings\/\d+\/\d+\.json$/.test(e.path))) {
-      const envelope = await get("https://raw.githubusercontent.com/abdulhadyabas2/Choose-Your-Hallucination-Rate/gh-pages/"+entry.path);
-      let result;
-      try {
-        const aes = await crypto.subtle.unwrapKey("raw",decode(envelope.key),key,"RSA-OAEP","AES-GCM",false,["decrypt"]);
-        const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:decode(envelope.iv)},aes,decode(envelope.data));
-        const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
-        result = await new Response(stream).json();
-        if (!study.items.every(item => item.responses.every(({slot}) => {
-          const r = result.ratings?.[item.uid]?.[slot];
-          return r && [0,1].includes(r.hallucination) && [1,2,3,4,5].includes(r.faithfulness) && [1,2,3,4,5].includes(r.informativeness);
-        }))) throw Error();
-      } catch { invalid++; continue; }
-      seen.add(entry.path.split("/")[1]);
-      const row = document.createElement("li"), link = document.createElement("a");
-      link.textContent = result.annotator + " · " + result.exported;
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}));
-      link.download = "ratings_"+String(result.annotator).replace(/[^\p{L}\p{N} _-]/gu,"_")+".json";
-      row.append(link); list.append(row);
+(function(){
+  "use strict";
+  const cfg = window.STUDY_CONFIG || {};
+  const OWNER = cfg.owner || "abdulhadyabas2";
+  const REPO = cfg.repo || "Choose-Your-Hallucination-Rate";
+  const BRANCH = cfg.branch || "gh-pages";
+  const API_BASE = `https://api.github.com/repos/${OWNER}/${REPO}`;
+  const TOKEN_KEY = "study::gh_token";
+  const TRACKER_KEY = "study::trackerUrl";
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const decodeB64 = v => Uint8Array.from(atob(v), c => c.charCodeAt(0));
+
+  let ghToken = "";
+  let ghUser = null;
+  let decryptedRecords = [];
+
+  function activeTrackerUrl() {
+    const saved = (localStorage.getItem(TRACKER_KEY) || "").trim();
+    const configured = (cfg.trackerUrl || "").trim();
+    return (saved || configured).replace(/\/+$/, "");
+  }
+
+  function loadStoredToken() {
+    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
+  }
+
+  function storeToken(token, remember) {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    if (remember) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+
+  function clearToken() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    ghToken = "";
+    ghUser = null;
+  }
+
+  async function ghGet(url, token) {
+    const headers = { "Accept": "application/vnd.github+json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    const r = await fetch(url, { cache: "no-store", headers });
+    if (!r.ok) {
+      let msg = "GitHub HTTP " + r.status;
+      try { const j = await r.json(); if (j && j.message) msg = j.message; } catch {}
+      throw new Error(msg);
     }
-    status.textContent = seen.size+" unique GitHub participants completed the study. "+invalid+" unreadable or incomplete submissions.";
-  } catch (error) { status.textContent = error.message || "Unable to unlock archive."; }
-};
-</script></body></html>
+    return r.json();
+  }
+
+  async function verifyUser(token) {
+    const user = await ghGet("https://api.github.com/user", token);
+    if (!user.login || user.login.toLowerCase() !== OWNER.toLowerCase()) {
+      throw new Error(`Access denied: signed in as @${user.login || "unknown"}. Only @${OWNER} is allowed.`);
+    }
+    return user;
+  }
+
+  function setSignedInUI(user) {
+    ghUser = user;
+    $("authView").classList.add("hidden");
+    $("dashView").classList.remove("hidden");
+    $("userPill").classList.remove("hidden");
+    $("btnRefresh").classList.remove("hidden");
+    $("btnSignOut").classList.remove("hidden");
+    $("userAvatar").src = user.avatar_url || "";
+    $("userName").textContent = "@" + user.login;
+  }
+
+  function setSignedOutUI(msg) {
+    $("dashView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    $("userPill").classList.add("hidden");
+    $("btnRefresh").classList.add("hidden");
+    $("btnSignOut").classList.add("hidden");
+    $("authMsg").textContent = msg || "";
+    $("authMsg").className = msg ? "msg warn" : "msg";
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch { return iso; }
+  }
+
+  // --- SVG Chart Renderers (zero external dependencies) ---
+  function renderBarChart(containerId, entries, color, emptyText) {
+    const el = $(containerId);
+    if (!entries.length) {
+      el.innerHTML = `<p style="color:var(--muted);font-size:13px;margin:12px 0">${esc(emptyText)}</p>`;
+      return;
+    }
+    const W = 480, H = 200, padL = 36, padR = 14, padT = 22, padB = 42;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxV = Math.max(1, ...entries.map(e => e.value));
+    const step = plotW / entries.length;
+    const barW = Math.min(44, Math.max(12, step * 0.62));
+
+    let grid = "";
+    const ticks = Math.min(4, maxV);
+    for (let i = 0; i <= ticks; i++) {
+      const val = Math.round((maxV * i) / ticks);
+      const y = padT + plotH - (plotH * val) / maxV;
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e3eae2" stroke-width="1"/>`;
+      grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#52685f">${val}</text>`;
+    }
+
+    let bars = "";
+    entries.forEach((e, idx) => {
+      const bh = (plotH * e.value) / maxV;
+      const x = padL + idx * step + (step - barW) / 2;
+      const y = padT + plotH - bh;
+      const c = e.color || color;
+      bars += `<g>
+        <title>${esc(e.label)}: ${e.value}</title>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="6" fill="${c}"/>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(12, y - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#18342d">${e.value}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#52685f">${esc(e.shortLabel || e.label)}</text>
+      </g>`;
+    });
+
+    el.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart">${grid}${bars}</svg>`;
+  }
+
+  function renderOverviewChart(visited, inProgress, completed) {
+    const el = $("chartOverview");
+    const items = [
+      { label: "Visited (total)", value: visited, color: "#6d8b7d" },
+      { label: "In Progress", value: inProgress, color: "#c9821e" },
+      { label: "Completed", value: completed, color: "#146047" }
+    ];
+    const maxV = Math.max(1, visited, inProgress, completed);
+    const W = 480, H = 170, padL = 132, padR = 46, padT = 16, rowH = 48;
+
+    let rows = "";
+    items.forEach((it, i) => {
+      const y = padT + i * rowH;
+      const bw = ((W - padL - padR) * it.value) / maxV;
+      rows += `<g>
+        <text x="${padL - 10}" y="${y + 20}" text-anchor="end" font-size="13" font-weight="600" fill="#18342d">${esc(it.label)}</text>
+        <rect x="${padL}" y="${y + 4}" width="${W - padL - padR}" height="24" rx="8" fill="#edf1ea"/>
+        <rect x="${padL}" y="${y + 4}" width="${Math.max(it.value ? 8 : 0, bw).toFixed(1)}" height="24" rx="8" fill="${it.color}"/>
+        <text x="${W - padR + 8}" y="${y + 21}" font-size="13" font-weight="700" fill="#18342d">${it.value}</text>
+      </g>`;
+    });
+    el.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Overview chart">${rows}</svg>`;
+  }
+
+  function renderSessionsTable(sessions) {
+    const body = $("sessionsBody");
+    body.replaceChildren();
+    if (!sessions.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 5;
+      td.style.color = "var(--muted)";
+      td.textContent = activeTrackerUrl() ? "No visitor sessions recorded yet." : "Connect Cloudflare Worker URL above to record live visits and in-progress work.";
+      tr.append(td);
+      body.append(tr);
+      return;
+    }
+    for (const s of sessions) {
+      const total = s.total || 96;
+      const done = s.done || 0;
+      const pct = Math.min(100, Math.round((100 * done) / total));
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      tdName.textContent = s.annotator ? `${s.annotator} (${s.sid.slice(0, 6)})` : `Visitor ${s.sid.slice(0, 8)}`;
+
+      const tdStatus = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "badge " + (s.status === "completed" ? "done" : (s.status === "in_progress" ? "prog" : "visit"));
+      badge.textContent = s.status === "completed" ? "Completed" : (s.status === "in_progress" ? "In progress" : "Visited");
+      tdStatus.append(badge);
+
+      const tdProg = document.createElement("td");
+      const pbar = document.createElement("span"); pbar.className = "pbar";
+      const fill = document.createElement("span"); fill.style.width = pct + "%";
+      pbar.append(fill);
+      const txt = document.createElement("span");
+      txt.textContent = `${done}/${total} (${pct}%)`;
+      tdProg.append(pbar, txt);
+
+      const tdFirst = document.createElement("td"); tdFirst.textContent = fmtDate(s.firstSeen);
+      const tdLast = document.createElement("td"); tdLast.textContent = fmtDate(s.lastSeen);
+
+      tr.append(tdName, tdStatus, tdProg, tdFirst, tdLast);
+      body.append(tr);
+    }
+  }
+
+  async function loadDashboard() {
+    const tUrl = activeTrackerUrl();
+    $("trackerNotice").classList.toggle("hidden", Boolean(tUrl));
+    $("trackerInput").value = tUrl;
+    $("trackerInput2").value = tUrl;
+
+    // 1. Load GitHub completed archive count + issue dates
+    let ghArchivedFiles = [];
+    let ghIssues = [];
+    try {
+      const [tree, issues] = await Promise.all([
+        ghGet(`${API_BASE}/git/trees/${BRANCH}?recursive=1`, ghToken),
+        ghGet(`${API_BASE}/issues?state=all&per_page=100`, ghToken)
+      ]);
+      ghArchivedFiles = (tree.tree || []).filter(e => /^ratings\/\d+\/\d+\.json$/.test(e.path));
+      ghIssues = (issues || []).filter(i => i.title === "Completed evaluation");
+    } catch (e) {
+      $("status").textContent = "GitHub load error: " + e.message;
+      $("status").className = "msg warn";
+    }
+
+    const ghUniqueParticipants = new Set(ghArchivedFiles.map(e => e.path.split("/")[1]));
+    const ghCompletedCount = Math.max(ghUniqueParticipants.size, ghArchivedFiles.length);
+
+    // 2. Load Worker telemetry if configured
+    let stats = null;
+    if (tUrl) {
+      try {
+        const resp = await fetch(tUrl + "/stats", {
+          cache: "no-store",
+          headers: { "Authorization": "Bearer " + ghToken }
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.error || ("Tracker HTTP " + resp.status));
+        }
+        stats = await resp.json();
+        $("trackerStatus").textContent = `Connected (${tUrl}) · Updated ${fmtDate(stats.generatedAt)}`;
+      } catch (e) {
+        $("trackerStatus").textContent = "Tracker error: " + e.message;
+      }
+    } else {
+      $("trackerStatus").textContent = "GitHub-only mode (no Worker URL configured)";
+    }
+
+    // 3. Populate KPIs & Charts
+    const visited = stats ? stats.totalVisitors : ghCompletedCount;
+    const onlyVisited = stats ? stats.onlyVisited : 0;
+    const inProgress = stats ? stats.inProgress : 0;
+    const completed = Math.max(stats ? stats.completed : 0, ghCompletedCount);
+    const rate = visited > 0 ? Math.round((100 * completed) / visited) : 0;
+
+    $("kpiVisited").textContent = stats ? String(visited) : "—";
+    $("kpiVisitedSub").textContent = stats ? `${onlyVisited} browsing / 0 items rated` : "Connect Worker for visitor count";
+
+    $("kpiInProgress").textContent = stats ? String(inProgress) : "—";
+    const activeSessions = (stats?.sessions || []).filter(s => s.status === "in_progress");
+    const avgPct = activeSessions.length
+      ? Math.round(activeSessions.reduce((a, s) => a + (100 * (s.done || 0) / (s.total || 96)), 0) / activeSessions.length)
+      : 0;
+    $("kpiInProgressSub").textContent = stats ? (activeSessions.length ? `Avg ${avgPct}% complete` : "No active sessions") : "Connect Worker for live progress";
+
+    $("kpiCompleted").textContent = String(completed);
+    $("kpiCompletedSub").textContent = `${ghArchivedFiles.length} archived on GitHub (${ghUniqueParticipants.size} users)`;
+
+    $("kpiRate").textContent = stats ? `${rate}%` : "—";
+    $("kpiRateSub").textContent = stats ? `${completed} of ${visited} visitors finished` : "Requires visitor count";
+
+    // Chart 1: Overview funnel
+    renderOverviewChart(visited, inProgress, completed);
+
+    // Chart 2: Visitors over time
+    const visitEntries = Object.entries(stats?.dailyVisits || {})
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-14)
+      .map(([d, v]) => ({ label: d, shortLabel: d.slice(5), value: v }));
+    renderBarChart("chartVisitors", visitEntries, "#467a63", stats ? "No visits recorded yet." : "Connect Worker URL to track daily visitors.");
+
+    // Chart 3: In-progress distribution
+    const b = stats?.progressBuckets || {};
+    const progEntries = stats ? [
+      { label: "0 items", shortLabel: "0", value: b["0"] || 0, color: "#8ba094" },
+      { label: "1–24%", shortLabel: "1-24%", value: b["1-24"] || 0, color: "#d69a3a" },
+      { label: "25–49%", shortLabel: "25-49%", value: b["25-48"] || 0, color: "#c9821e" },
+      { label: "50–74%", shortLabel: "50-74%", value: b["49-72"] || 0, color: "#467a63" },
+      { label: "75–99%", shortLabel: "75-99%", value: b["73-95"] || 0, color: "#237654" },
+      { label: "100%", shortLabel: "100%", value: b["100%"] || 0, color: "#146047" }
+    ] : [];
+    renderBarChart("chartProgress", progEntries, "#c9821e", "Connect Worker URL to view progress distribution.");
+
+    // Chart 4: Completed over time (merge Worker completions + GitHub issue dates)
+    const compMap = { ...(stats?.dailyCompletions || {}) };
+    if (!Object.keys(compMap).length && ghIssues.length) {
+      for (const iss of ghIssues) {
+        const d = String(iss.created_at || "").slice(0, 10);
+        if (d) compMap[d] = (compMap[d] || 0) + 1;
+      }
+    }
+    const compEntries = Object.entries(compMap)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-14)
+      .map(([d, v]) => ({ label: d, shortLabel: d.slice(5), value: v }));
+    renderBarChart("chartCompleted", compEntries, "#146047", "No completed evaluations yet.");
+
+    renderSessionsTable(stats?.sessions || []);
+  }
+
+  $("btnSignIn").addEventListener("click", async () => {
+    const token = $("ghToken").value.trim();
+    if (!token) { $("authMsg").textContent = "Please enter your GitHub token."; $("authMsg").className = "msg warn"; return; }
+    $("btnSignIn").disabled = true;
+    $("authMsg").textContent = "Verifying GitHub account…";
+    $("authMsg").className = "msg";
+    try {
+      const user = await verifyUser(token);
+      ghToken = token;
+      storeToken(token, $("rememberToken").checked);
+      setSignedInUI(user);
+      await loadDashboard();
+    } catch (e) {
+      clearToken();
+      $("authMsg").textContent = e.message;
+      $("authMsg").className = "msg warn";
+    } finally {
+      $("btnSignIn").disabled = false;
+    }
+  });
+
+  $("ghToken").addEventListener("keydown", e => { if (e.key === "Enter") $("btnSignIn").click(); });
+  $("btnRefresh").addEventListener("click", loadDashboard);
+  $("btnSignOut").addEventListener("click", () => { clearToken(); $("ghToken").value = ""; setSignedOutUI(""); });
+
+  function saveTracker(val) {
+    const v = val.trim().replace(/\/+$/, "");
+    if (v) localStorage.setItem(TRACKER_KEY, v);
+    else localStorage.removeItem(TRACKER_KEY);
+    $("trackerConfigBox").classList.add("hidden");
+    loadDashboard();
+  }
+  $("btnSaveTracker").addEventListener("click", () => saveTracker($("trackerInput").value));
+  $("btnSaveTracker2").addEventListener("click", () => saveTracker($("trackerInput2").value));
+  $("btnClearTracker").addEventListener("click", () => saveTracker(""));
+  $("btnConfigTracker").addEventListener("click", () => $("trackerConfigBox").classList.toggle("hidden"));
+
+  // --- Decrypt archived submissions with coordinator .pem ---
+  $("key").onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const status = $("status"), list = $("results");
+    list.replaceChildren();
+    decryptedRecords = [];
+    $("archiveTable").classList.add("hidden");
+    $("btnDownloadAll").classList.add("hidden");
+    status.textContent = "Reading archive…";
+    status.className = "msg";
+    try {
+      const pem = await file.text();
+      const key = await crypto.subtle.importKey(
+        "pkcs8",
+        decodeB64(pem.replace(/-----[^-]+-----|\s/g, "")),
+        { name: "RSA-OAEP", hash: "SHA-256" },
+        false,
+        ["unwrapKey"]
+      );
+      const pubResp = await fetch("ratings-public.json", { cache: "no-store" });
+      const pub = await crypto.subtle.importKey("jwk", await pubResp.json(), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+      const probe = await crypto.subtle.encrypt("RSA-OAEP", pub, new Uint8Array(32));
+      await crypto.subtle.unwrapKey("raw", probe, key, "RSA-OAEP", "AES-GCM", false, ["decrypt"]);
+
+      const study = await (await fetch("study_items.json", { cache: "no-store" })).json();
+      const tree = await ghGet(`${API_BASE}/git/trees/${BRANCH}?recursive=1`, ghToken);
+      if (tree.truncated) throw Error("Archive listing is incomplete.");
+
+      const seen = new Set();
+      let invalid = 0;
+      for (const entry of tree.tree.filter(e => /^ratings\/\d+\/\d+\.json$/.test(e.path))) {
+        const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${entry.path}`;
+        const envelope = await (await fetch(rawUrl, { cache: "no-store" })).json();
+        let result;
+        try {
+          const aes = await crypto.subtle.unwrapKey("raw", decodeB64(envelope.key), key, "RSA-OAEP", "AES-GCM", false, ["decrypt"]);
+          const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeB64(envelope.iv) }, aes, decodeB64(envelope.data));
+          const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
+          result = await new Response(stream).json();
+          if (!study.items.every(item => item.responses.every(({ slot }) => {
+            const r = result.ratings?.[item.uid]?.[slot];
+            return r && [0, 1].includes(r.hallucination) && [1, 2, 3, 4, 5].includes(r.faithfulness) && [1, 2, 3, 4, 5].includes(r.informativeness);
+          }))) throw Error();
+        } catch { invalid++; continue; }
+
+        seen.add(entry.path.split("/")[1]);
+        decryptedRecords.push(result);
+
+        let totalResp = 0, halSum = 0, faithSum = 0, infoSum = 0;
+        for (const item of study.items) {
+          for (const { slot } of item.responses) {
+            const r = result.ratings[item.uid][slot];
+            totalResp++;
+            halSum += r.hallucination;
+            faithSum += r.faithfulness;
+            infoSum += r.informativeness;
+          }
+        }
+
+        const tr = document.createElement("tr");
+        const tdA = document.createElement("td"); tdA.textContent = result.annotator || "Unknown";
+        const tdE = document.createElement("td"); tdE.textContent = fmtDate(result.exported);
+        const tdH = document.createElement("td"); tdH.textContent = totalResp ? ((100 * halSum / totalResp).toFixed(1) + "%") : "—";
+        const tdF = document.createElement("td"); tdF.textContent = totalResp ? (faithSum / totalResp).toFixed(2) : "—";
+        const tdI = document.createElement("td"); tdI.textContent = totalResp ? (infoSum / totalResp).toFixed(2) : "—";
+        const tdL = document.createElement("td");
+        const link = document.createElement("a");
+        link.textContent = "Download JSON";
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }));
+        link.download = "ratings_" + String(result.annotator || "annotator").replace(/[^\p{L}\p{N} _-]/gu, "_") + ".json";
+        tdL.append(link);
+        tr.append(tdA, tdE, tdH, tdF, tdI, tdL);
+        list.append(tr);
+      }
+
+      if (decryptedRecords.length) {
+        $("archiveTable").classList.remove("hidden");
+        $("btnDownloadAll").classList.remove("hidden");
+      }
+      status.textContent = `${seen.size} unique GitHub participants completed the study. ${invalid} unreadable or incomplete submissions.`;
+      status.className = "msg ok";
+    } catch (error) {
+      status.textContent = error.message || "Unable to unlock archive.";
+      status.className = "msg warn";
+    }
+  };
+
+  $("btnDownloadAll").addEventListener("click", () => {
+    if (!decryptedRecords.length) return;
+    const blob = new Blob([JSON.stringify(decryptedRecords, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "all_completed_ratings.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // Auto-restore session if token is already saved
+  const savedToken = loadStoredToken();
+  if (savedToken) {
+    verifyUser(savedToken).then(user => {
+      ghToken = savedToken;
+      setSignedInUI(user);
+      loadDashboard();
+    }).catch(() => {
+      clearToken();
+      setSignedOutUI("");
+    });
+  }
+})();
+</script>
+</body>
+</html>

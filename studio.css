@@ -9,6 +9,39 @@ header h1 { font-size:18px; letter-spacing:-.04em; }
 header .progress { color:#dfeedd; }
 header .bar { background:#46675a; } .bar > div { background:#bce588; }
 header:has(#btnExport:disabled) :is(.bar,#btnExport) { display:none; }
+header a.hdr-btn { display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:10px; border:1px solid #46675a; background:#1c473b; color:#edf6ea; font-weight:600; font-size:14px; text-decoration:none; transition:background .15s, border-color .15s; }
+header a.hdr-btn:hover { background:#25584a; border-color:#8cb999; }
+header a.hdr-btn.active { background:#cef69b; color:#15382f; border-color:#cef69b; }
+header button.hdr-btn-ghost { padding:7px 13px; border-radius:10px; border:1px solid #46675a; background:transparent; color:#dfeedd; font-size:14px; }
+header button.hdr-btn-ghost:hover { background:#25584a; color:white; }
+.dash-auth { max-width:520px; margin:clamp(16px,6vh,60px) auto; }
+.dash-auth h2 { font:normal clamp(28px,3vw,38px)/1.15 Georgia,serif; letter-spacing:-.04em; margin:0 0 10px; }
+.dash-auth input[type=password], .dash-auth input[type=url], .dash-inline input[type=url] { width:100%; border-radius:10px; border:1px solid #acbdb1; padding:11px 12px; background:#fbfcf8; color:var(--ink); font:inherit; }
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:16px; }
+.kpi-card { background:#fffefa; border:1px solid var(--line); border-radius:18px; padding:18px 20px; }
+.kpi-label { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.kpi-val { font:normal clamp(32px,3.2vw,44px)/1.1 Georgia,serif; letter-spacing:-.04em; margin:6px 0 4px; color:var(--ink); }
+.kpi-sub { font-size:13px; color:var(--muted); }
+.charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-bottom:16px; }
+.chart-card { background:#fffefa; border:1px solid var(--line); border-radius:18px; padding:20px; }
+.chart-card h3 { margin:0 0 4px; font-size:16px; }
+.chart-card .chart-sub { margin:0 0 14px; font-size:13px; color:var(--muted); }
+.chart-svg { width:100%; height:auto; display:block; overflow:visible; }
+.tbl-wrap { overflow-x:auto; }
+.dash-table { width:100%; border-collapse:collapse; font-size:14px; }
+.dash-table th, .dash-table td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.dash-table th { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+.badge.done { background:#dff1e1; color:#185936; }
+.badge.prog { background:#fef3dc; color:#8f510b; }
+.badge.visit { background:#eaeeea; color:#4b5c53; }
+.pbar { width:120px; height:8px; background:#e5ebe3; border-radius:999px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:8px; }
+.pbar > span { display:block; height:100%; background:var(--accent); border-radius:999px; }
+.user-pill { display:inline-flex; align-items:center; gap:8px; background:#1c473b; padding:4px 10px 4px 5px; border-radius:999px; font-size:13px; color:#edf6ea; }
+.user-pill img { width:24px; height:24px; border-radius:50%; }
+.notice { background:#fef7e8; border:1px solid #e7cd97; color:#6b4108; border-radius:14px; padding:14px 18px; margin-bottom:16px; font-size:14px; }
+.dash-inline { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+.dash-inline input[type=url] { flex:1; min-width:240px; }
 main { padding:clamp(16px,3vw,44px); max-width:1440px; margin:auto; }
 .setup { display:grid; grid-template-columns:1.05fr 1fr; overflow:hidden; background:#fffefa; border:1px solid var(--line); border-radius:24px; max-width:1140px; margin:clamp(0px,3vh,32px) auto; box-shadow:0 16px 60px #18342d0c; }
 .cover { display:flex; flex-direction:column; justify-content:flex-end; min-height:530px; padding:clamp(26px,4vw,56px); color:white; background:linear-gradient(0deg,#08271ff2 1%,#08271f95 42%,transparent 80%),url("images/10172500456_1f40b6bd38_o.jpg") center/cover; }
