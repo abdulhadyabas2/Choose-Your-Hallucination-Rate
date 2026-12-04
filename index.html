@@ -81,11 +81,11 @@
 
   <section id="work" class="hidden">
     <div id="submitPanel" class="hidden card"><h2>Submit your completed evaluation</h2><p>Your GitHub username will be public. Your ratings and annotator name are encrypted for the study coordinator.</p><button id="prepare" class="primary">Prepare encrypted submission</button><div id="handoff" hidden><p>Copy the encrypted text, open GitHub, paste it into the issue description and choose Create.</p><textarea id="envelope" readonly aria-label="Encrypted ratings"></textarea><button id="copyEnvelope">Copy encrypted text</button> <a target="_blank" rel="noopener" href="https://github.com/abdulhadyabas2/Choose-Your-Hallucination-Rate/issues/new?title=Completed%20evaluation">Open GitHub</a></div><p id="sendStatus" role="status"></p></div><p class="hidden result" id="finished" role="status"></p><div class="card nav">
-      <button id="btnPrev">&larr; Previous</button>
-      <span class="progress" id="itemLabel"></span>
+      <button id="btnPrev" class="btnPrev">&larr; Previous</button>
+      <span class="progress itemLabel" id="itemLabel"></span>
       <span>
-        <button id="btnNextOpen">Next unfinished</button>
-        <button class="primary" id="btnNext">Next &rarr;</button>
+        <button id="btnNextOpen" class="btnNextOpen">Next unfinished</button>
+        <button class="primary btnNext" id="btnNext">Next &rarr;</button>
       </span>
     </div>
     <div class="layout">
@@ -96,6 +96,14 @@
         <div id="responses"></div>
       </div>
     </div>
+    <div class="card nav">
+      <button class="btnPrev">&larr; Previous</button>
+      <span class="progress itemLabel"></span>
+      <span>
+        <button class="btnNextOpen">Next unfinished</button>
+        <button class="primary btnNext">Next &rarr;</button>
+      </span>
+    </div>
   </section>
 </main>
 
@@ -103,6 +111,7 @@
 (function(){
   "use strict";
   const $ = id => document.getElementById(id);
+  const $$ = sel => document.querySelectorAll(sel);
   let study = null, annot = "", pos = 0;
   let ratings = {};
   let completionExported = false;
@@ -181,9 +190,10 @@
     $("submitPanel").classList.toggle("hidden", done !== total);
     $("prog").textContent = done + " / " + total + " done";
     $("barfill").style.width = (100 * done / total) + "%";
-    $("itemLabel").textContent = "Item " + (pos + 1) + " of " + total + (itemDone(it) ? "  ✓" : "");
-    $("btnPrev").disabled = pos === 0;
-    $("btnNext").disabled = pos === total - 1;
+    const labelText = "Item " + (pos + 1) + " of " + total + (itemDone(it) ? "  ✓" : "");
+    $$(".itemLabel").forEach(el => { el.textContent = labelText; });
+    $$(".btnPrev").forEach(b => { b.disabled = pos === 0; });
+    $$(".btnNext").forEach(b => { b.disabled = pos === total - 1; });
     if (lastImgUid !== it.uid) {
       const url = "images/" + it.image.split("/").pop();
       $("img").src = url; $("imgLink").href = url;
@@ -211,13 +221,16 @@
     if (!keepScroll) window.scrollTo(0, 0);
   }
 
-  $("btnPrev").addEventListener("click", () => { if (pos > 0) { pos--; save(); render(); } });
-  $("btnNext").addEventListener("click", () => { if (pos < study.items.length - 1) { pos++; save(); render(); } });
-  $("btnNextOpen").addEventListener("click", () => {
+  function goPrev(){ if (pos > 0) { pos--; save(); render(); } }
+  function goNext(){ if (pos < study.items.length - 1) { pos++; save(); render(); } }
+  function goNextOpen(){
     const n = study.items.length;
     for (let k = 1; k <= n; k++) { const j = (pos + k) % n; if (!itemDone(study.items[j])) { pos = j; save(); render(); return; } }
-    $("itemLabel").textContent = "All items are complete. Please export your ratings.";
-  });
+    $$(".itemLabel").forEach(el => { el.textContent = "All items are complete. Please export your ratings."; });
+  }
+  $$(".btnPrev").forEach(b => b.addEventListener("click", goPrev));
+  $$(".btnNext").forEach(b => b.addEventListener("click", goNext));
+  $$(".btnNextOpen").forEach(b => b.addEventListener("click", goNextOpen));
 
   function filename(){
     const safe = annot.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "");
@@ -264,8 +277,8 @@
   };
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("work").classList.contains("hidden")) return;
-    if (e.key === "ArrowRight") $("btnNext").click();
-    if (e.key === "ArrowLeft") $("btnPrev").click();
+    if (e.key === "ArrowRight") goNext();
+    if (e.key === "ArrowLeft") goPrev();
   });
 })();
 </script>
