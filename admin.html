@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study coordinator</title><link rel="stylesheet" href="studio.css">
+<body class="guide"><main><h1>Completed evaluations</h1>
+<p>Select your private key to read archived results. The key stays in your browser.</p>
+<label>Coordinator key <input type="file" id="key" accept=".pem"></label>
+<p id="status" role="status"></p><ul id="results"></ul></main>
+<script>
+const decode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const repo = "https://api.github.com/repos/abdulhadyabas2/Choose-Your-Hallucination-Rate";
+async function get(url) {
+  const response = await fetch(url, {cache:"no-store"});
+  if (!response.ok) throw Error("Could not load archived results (" + response.status + ").");
+  return response.json();
+}
+document.querySelector("#key").onchange = async event => {
+  const status = document.querySelector("#status"), list = document.querySelector("#results");
+  list.replaceChildren(); status.textContent = "Reading archive…";
+  try {
+    const pem = await event.target.files[0].text();
+    const key = await crypto.subtle.importKey("pkcs8",decode(pem.replace(/-----[^-]+-----|\s/g,"")),
+      {name:"RSA-OAEP",hash:"SHA-256"},false,["unwrapKey"]);
+    const pub = await crypto.subtle.importKey("jwk", await get("ratings-public.json"),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
+    // Prove the selected key belongs to this study even when there are no submissions.
+    const probe = await crypto.subtle.encrypt("RSA-OAEP",pub,new Uint8Array(32));
+    await crypto.subtle.unwrapKey("raw",probe,key,"RSA-OAEP","AES-GCM",false,["decrypt"]);
+    const study = await get("study_items.json");
+    const tree = await get(repo + "/git/trees/gh-pages?recursive=1");
+    if (tree.truncated) throw Error("Archive listing is incomplete.");
+    const seen = new Set(); let invalid = 0;
+    for (const entry of tree.tree.filter(e => /^ratings\/\d+\/\d+\.json$/.test(e.path))) {
+      const envelope = await get("https://raw.githubusercontent.com/abdulhadyabas2/Choose-Your-Hallucination-Rate/gh-pages/"+entry.path);
+      let result;
+      try {
+        const aes = await crypto.subtle.unwrapKey("raw",decode(envelope.key),key,"RSA-OAEP","AES-GCM",false,["decrypt"]);
+        const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:decode(envelope.iv)},aes,decode(envelope.data));
+        const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
+        result = await new Response(stream).json();
+        if (!study.items.every(item => item.responses.every(({slot}) => {
+          const r = result.ratings?.[item.uid]?.[slot];
+          return r && [0,1].includes(r.hallucination) && [1,2,3,4,5].includes(r.faithfulness) && [1,2,3,4,5].includes(r.informativeness);
+        }))) throw Error();
+      } catch { invalid++; continue; }
+      seen.add(entry.path.split("/")[1]);
+      const row = document.createElement("li"), link = document.createElement("a");
+      link.textContent = result.annotator + " · " + result.exported;
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}));
+      link.download = "ratings_"+String(result.annotator).replace(/[^\p{L}\p{N} _-]/gu,"_")+".json";
+      row.append(link); list.append(row);
+    }
+    status.textContent = seen.size+" unique GitHub participants completed the study. "+invalid+" unreadable or incomplete submissions.";
+  } catch (error) { status.textContent = error.message || "Unable to unlock archive."; }
+};
+</script></body></html>

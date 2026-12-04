@@ -80,7 +80,7 @@
   </section>
 
   <section id="work" class="hidden">
-    <p class="hidden result" id="finished" role="status"></p><div class="card nav">
+    <div id="submitPanel" class="hidden card"><h2>Submit your completed evaluation</h2><p>Your GitHub username will be public. Your ratings and annotator name are encrypted for the study coordinator.</p><button id="prepare" class="primary">Prepare encrypted submission</button><div id="handoff" hidden><p>Copy the encrypted text, open GitHub, paste it into the issue description and choose Create.</p><textarea id="envelope" readonly aria-label="Encrypted ratings"></textarea><button id="copyEnvelope">Copy encrypted text</button> <a target="_blank" rel="noopener" href="https://github.com/abdulhadyabas2/Choose-Your-Hallucination-Rate/issues/new?title=Completed%20evaluation">Open GitHub</a></div><p id="sendStatus" role="status"></p></div><p class="hidden result" id="finished" role="status"></p><div class="card nav">
       <button id="btnPrev">&larr; Previous</button>
       <span class="progress" id="itemLabel"></span>
       <span>
@@ -150,6 +150,7 @@
     ratings[uid][slot] = ratings[uid][slot] || {};
     ratings[uid][slot][field] = value;
     ratings[uid][slot].t = new Date().toISOString();
+    $("handoff").hidden = true;
     save(); render(true);
     if (field !== "note" && study.items.every(itemDone) && !completionExported) {
       completionExported = true;
@@ -177,6 +178,7 @@
   function render(keepScroll){
     const it = study.items[pos];
     const total = study.items.length, done = study.items.filter(itemDone).length;
+    $("submitPanel").classList.toggle("hidden", done !== total);
     $("prog").textContent = done + " / " + total + " done";
     $("barfill").style.width = (100 * done / total) + "%";
     $("itemLabel").textContent = "Item " + (pos + 1) + " of " + total + (itemDone(it) ? "  ✓" : "");
@@ -221,10 +223,13 @@
     const safe = annot.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "");
     return "ratings_" + (safe || "annotator") + ".json";
   }
-  function exportRatings(){
+  function report(){
     const total = study.items.length, done = study.items.filter(itemDone).length;
-    const out = { annotator: annot, exported: new Date().toISOString(), items_total: total, items_complete: done,
+    return { annotator: annot, exported: new Date().toISOString(), items_total: total, items_complete: done,
                   study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, ratings };
+  }
+  function exportRatings(){
+    const out = report();
     const name = filename();
     const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
     const a = document.createElement("a");
@@ -234,6 +239,29 @@
   }
   $("btnExport").addEventListener("click", exportRatings);
 
+  const base64 = bytes => btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(""));
+  $("prepare").onclick = async () => {
+    if (!study.items.every(itemDone)) return;
+    try {
+      const response = await fetch("ratings-public.json");
+      if (!response.ok) throw Error("Encryption key unavailable");
+      const rsa = await crypto.subtle.importKey("jwk", await response.json(), {name:"RSA-OAEP",hash:"SHA-256"}, false, ["wrapKey"]);
+      const aes = await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const compressed = new Blob([JSON.stringify(report())]).stream().pipeThrough(new CompressionStream("gzip"));
+      const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv}, aes, await new Response(compressed).arrayBuffer());
+      const wrapped = await crypto.subtle.wrapKey("raw", aes, rsa, "RSA-OAEP");
+      const body = JSON.stringify({version:1,key:base64(wrapped),iv:base64(iv),data:base64(cipher)});
+      if (body.length > 65000) throw Error("Submission exceeds GitHub's issue limit. Keep your downloaded backup and contact the coordinator.");
+      $("envelope").value = body;
+      $("handoff").hidden = false;
+      $("sendStatus").textContent = "";
+    } catch (e) { $("sendStatus").textContent = e.message; }
+  };
+  $("copyEnvelope").onclick = async () => {
+    try { await navigator.clipboard.writeText($("envelope").value); $("sendStatus").textContent = "Copied. Paste into the GitHub issue and choose Create."; }
+    catch { $("envelope").select(); $("sendStatus").textContent = "Copy the selected text."; }
+  };
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("work").classList.contains("hidden")) return;
     if (e.key === "ArrowRight") $("btnNext").click();

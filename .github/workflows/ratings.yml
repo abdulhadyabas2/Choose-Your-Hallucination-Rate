@@ -1,0 +1,35 @@
+name: Archive encrypted evaluation
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: write
+jobs:
+  archive:
+    if: github.event.issue.title == 'Completed evaluation'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: rating-${{ github.event.issue.number }}
+    steps:
+      - name: Save encrypted ratings in the submitter's folder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64, json, os, pathlib, subprocess
+          issue = json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())['issue']
+          record = json.loads(issue['body'].strip())
+          if set(record) != {'version', 'key', 'iv', 'data'} or record['version'] != 1:
+              raise ValueError('Invalid envelope')
+          sizes = [len(base64.b64decode(record[k], validate=True)) for k in ('key','iv','data')]
+          if sizes[:2] != [384,12] or not 16 < sizes[2] < 49000:
+              raise ValueError('Invalid envelope dimensions')
+          user = int(issue['user']['id'])
+          number = int(issue['number'])
+          path = f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/ratings/{user}/{number}.json"
+          encoded = base64.b64encode(json.dumps(record).encode()).decode()
+          args = ['gh','api','-X','PUT',path,'-f',f'message=Archive evaluation {number}','-f',f'content={encoded}']
+          old = subprocess.run(['gh','api',path,'--jq','.sha'],capture_output=True,text=True)
+          if old.returncode == 0:
+              args.extend(['-f','sha='+old.stdout.strip()])
+          subprocess.run(args,check=True,stdout=subprocess.DEVNULL)
