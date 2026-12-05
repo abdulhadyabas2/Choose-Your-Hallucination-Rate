@@ -114,7 +114,12 @@
           <h3 style="margin:0">Live Visitors &amp; Annotator Progress</h3>
           <span id="trackerStatus" style="font-size:13px;color:var(--muted)"></span>
         </div>
-        <span style="display:flex;gap:8px"><button id="btnExportSessions" type="button" style="font-size:13px;padding:6px 11px" disabled>Export sessions CSV</button><button id="btnConfigTracker" type="button" style="font-size:13px;padding:6px 11px">Tracker URL</button></span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnExportSessions" type="button" style="font-size:13px;padding:6px 11px" disabled>Export sessions CSV</button>
+          <button id="btnExportAllJson" type="button" style="font-size:13px;padding:6px 11px" disabled>Export all responses JSON</button>
+          <button id="btnExportAllCsv" type="button" style="font-size:13px;padding:6px 11px" disabled>Export all responses CSV</button>
+          <button id="btnConfigTracker" type="button" style="font-size:13px;padding:6px 11px">Tracker URL</button>
+        </span>
       </div>
       <div id="trackerConfigBox" class="dash-inline hidden" style="margin-bottom:12px">
         <input type="url" id="trackerInput2" placeholder="https://study-tracker.your-subdomain.workers.dev">
@@ -130,6 +135,7 @@
               <th>Progress</th>
               <th>First Visited</th>
               <th>Last Active</th>
+              <th>Responses</th>
             </tr>
           </thead>
           <tbody id="sessionsBody"></tbody>
@@ -143,6 +149,7 @@
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <label style="margin:0">Coordinator key <input type="file" id="key" accept=".pem"></label>
         <button id="btnDownloadAll" class="hidden" type="button">Download all decrypted JSON</button>
+        <button id="btnDownloadAllCsv" class="hidden" type="button">Download all decrypted CSV</button>
       </div>
       <p id="status" class="msg" role="status"></p>
       <div class="tbl-wrap">
@@ -160,6 +167,17 @@
           <tbody id="results"></tbody>
         </table>
       </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px">Annotator Ratings Files</h3>
+      <p style="color:var(--muted);margin:0 0 12px">Annotators who finished before response tracking was added have their answers only in the <code>ratings_&lt;name&gt;.json</code> file their browser downloaded. Choose one or more of those files to export them in the same JSON/CSV layout. Files are read in this browser only.</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label style="margin:0">Ratings files <input type="file" id="ratingsFiles" accept=".json,application/json" multiple></label>
+        <button id="btnFilesJson" class="hidden" type="button">Export JSON</button>
+        <button id="btnFilesCsv" class="hidden" type="button">Export CSV</button>
+      </div>
+      <p id="filesStatus" class="msg" role="status"></p>
     </div>
   </section>
 </main>
@@ -181,7 +199,8 @@
 
   let ghToken = "";
   let ghUser = null;
-  let decryptedRecords = []; let liveSessions = [];
+  let decryptedRecords = [];
+  let liveSessions = [];
 
   function activeTrackerUrl() {
     const saved = (localStorage.getItem(TRACKER_KEY) || "").trim();
@@ -318,13 +337,18 @@
     el.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Overview chart">${rows}</svg>`;
   }
 
-  function renderSessionsTable(sessions) { liveSessions = Array.isArray(sessions) ? sessions : []; $("btnExportSessions").disabled = !liveSessions.length;
+  function renderSessionsTable(sessions) {
+    liveSessions = Array.isArray(sessions) ? sessions : [];
+    $("btnExportSessions").disabled = !liveSessions.length;
+    const anyResponses = liveSessions.some(s => s.ratingsCount > 0);
+    $("btnExportAllJson").disabled = !anyResponses;
+    $("btnExportAllCsv").disabled = !anyResponses;
     const body = $("sessionsBody");
     body.replaceChildren();
     if (!sessions.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 5;
+      td.colSpan = 6;
       td.style.color = "var(--muted)";
       td.textContent = activeTrackerUrl() ? "No visitor sessions recorded yet." : "Connect Cloudflare Worker URL above to record live visits and in-progress work.";
       tr.append(td);
@@ -357,7 +381,25 @@
       const tdFirst = document.createElement("td"); tdFirst.textContent = fmtDate(s.firstSeen);
       const tdLast = document.createElement("td"); tdLast.textContent = fmtDate(s.lastSeen);
 
-      tr.append(tdName, tdStatus, tdProg, tdFirst, tdLast);
+      const tdResp = document.createElement("td");
+      if (s.ratingsCount > 0) {
+        const n = document.createElement("span");
+        n.textContent = s.ratingsCount + " ";
+        n.title = "Rated responses stored on the tracker";
+        const bJson = document.createElement("button");
+        bJson.type = "button"; bJson.textContent = "JSON"; bJson.style.cssText = "font-size:12px;padding:3px 8px";
+        bJson.addEventListener("click", () => exportFromTracker(s.sid, "json", bJson));
+        const bCsv = document.createElement("button");
+        bCsv.type = "button"; bCsv.textContent = "CSV"; bCsv.style.cssText = "font-size:12px;padding:3px 8px;margin-left:4px";
+        bCsv.addEventListener("click", () => exportFromTracker(s.sid, "csv", bCsv));
+        tdResp.append(n, bJson, bCsv);
+      } else {
+        tdResp.textContent = "—";
+        tdResp.style.color = "var(--muted)";
+        tdResp.title = s.done > 0 ? "No answers on the tracker yet. They upload when this annotator next opens the study page." : "";
+      }
+
+      tr.append(tdName, tdStatus, tdProg, tdFirst, tdLast, tdResp);
       body.append(tr);
     }
   }
@@ -504,8 +546,183 @@
   $("btnSaveTracker").addEventListener("click", () => saveTracker($("trackerInput").value));
   $("btnSaveTracker2").addEventListener("click", () => saveTracker($("trackerInput2").value));
   $("btnClearTracker").addEventListener("click", () => saveTracker(""));
-  $("btnConfigTracker").addEventListener("click", () => $("trackerConfigBox").classList.toggle("hidden")); function csvCell(value) { const text = value == null ? "" : String(value); return '"' + text.replace(/"/g, '""') + '"'; } $("btnExportSessions").addEventListener("click", () => { if (!liveSessions.length) return; const headers = ["annotator","session_id","status","items_complete","items_total","progress_percent","first_seen","last_seen","completed_at","visit_day"]; const rows = liveSessions.map(s => { const total = Number(s.total) || 96; const done = Number(s.done) || 0; const pct = total > 0 ? Math.min(100, (100 * done) / total).toFixed(2) : "0.00"; return [s.annotator || "",s.sid || "",s.status || "",done,total,pct,s.firstSeen || "",s.lastSeen || "",s.completedAt || "",s.visitDay || ""]; }); const csv = "\ufeff" + [headers,...rows].map(row => row.map(csvCell).join(",")).join(String.fromCharCode(13,10)) /*
-*/; const blob = new Blob([csv],{type:"text/csv;charset=utf-8"}); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download="live_annotator_sessions_"+new Date().toISOString().slice(0,10)+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),30000); });
+  $("btnConfigTracker").addEventListener("click", () => $("trackerConfigBox").classList.toggle("hidden"));
+
+  function csvCell(value) {
+    const text = value == null ? "" : String(value);
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  $("btnExportSessions").addEventListener("click", () => {
+    if (!liveSessions.length) return;
+    const headers = [
+      "annotator", "session_id", "status", "items_complete", "items_total",
+      "progress_percent", "first_seen", "last_seen", "completed_at", "visit_day"
+    ];
+    const rows = liveSessions.map(s => {
+      const total = Number(s.total) || 96;
+      const done = Number(s.done) || 0;
+      const pct = total > 0 ? Math.min(100, (100 * done) / total).toFixed(2) : "0.00";
+      return [
+        s.annotator || "", s.sid || "", s.status || "", done, total, pct,
+        s.firstSeen || "", s.lastSeen || "", s.completedAt || "", s.visitDay || ""
+      ];
+    });
+    const csv = "\ufeff" + [headers, ...rows]
+      .map(row => row.map(csvCell).join(","))
+      .join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "live_annotator_sessions_" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+
+  // --- Annotator responses export (tracker, decrypted archive, or offline files) ---
+  let studyCache = null;
+  async function loadStudy() {
+    if (!studyCache) studyCache = await (await fetch("study_items.json", { cache: "no-store" })).json();
+    return studyCache;
+  }
+
+  function safeName(v) {
+    return String(v || "annotator").replace(/[^\p{L}\p{N} _-]/gu, "_").trim() || "annotator";
+  }
+
+  function downloadText(text, name, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  // One record per annotator: { annotator, session_id, source, language, updated_at, ratings }
+  function trackerRecords(sessions) {
+    const out = [];
+    for (const s of sessions || []) {
+      for (const [name, r] of Object.entries(s.responses || {})) {
+        out.push({
+          annotator: name || s.annotator || "", session_id: s.sid, source: "tracker",
+          language: r.language || "", updated_at: r.updatedAt || s.lastSeen || "",
+          ratings: r.ratings || {}
+        });
+      }
+    }
+    return out;
+  }
+  function fileRecord(r, source) {
+    return {
+      annotator: r.annotator || "", session_id: r.session_id || "", source,
+      language: r.language || "", updated_at: r.exported || "", ratings: r.ratings || {}
+    };
+  }
+
+  function summarize(rec, study) {
+    let items = 0, rated = 0;
+    for (const item of study.items) {
+      let full = true;
+      for (const { slot } of item.responses) {
+        const r = rec.ratings?.[item.uid]?.[slot];
+        const ok = r && [0, 1].includes(r.hallucination) && r.faithfulness && r.informativeness;
+        if (ok) rated++; else full = false;
+      }
+      if (full) items++;
+    }
+    return { items_complete: items, items_total: study.items.length, responses_rated: rated };
+  }
+
+  function recordsJson(records, study) {
+    return JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      study_items: study.items.length,
+      annotators: records.map(r => ({ ...r, ...summarize(r, study) }))
+    }, null, 2);
+  }
+
+  function recordsCsv(records, study) {
+    const headers = ["annotator", "session_id", "source", "language", "item_index", "item_uid", "slot",
+      "hallucination", "faithfulness", "informativeness", "note", "rated_at", "question"];
+    const rows = [];
+    for (const rec of records) {
+      study.items.forEach((item, i) => {
+        for (const { slot } of item.responses) {
+          const r = rec.ratings?.[item.uid]?.[slot];
+          if (!r) continue;
+          rows.push([rec.annotator, rec.session_id, rec.source, rec.language, i + 1, item.uid, slot,
+            r.hallucination ?? "", r.faithfulness ?? "", r.informativeness ?? "", r.note || "", r.t || "", item.question]);
+        }
+      });
+    }
+    return "\ufeff" + [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+  }
+
+  async function exportRecords(records, format, baseName) {
+    const study = await loadStudy();
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (format === "csv") downloadText(recordsCsv(records, study), `${baseName}_${stamp}.csv`, "text/csv;charset=utf-8");
+    else downloadText(recordsJson(records, study), `${baseName}_${stamp}.json`, "application/json");
+  }
+
+  async function exportFromTracker(sid, format, button) {
+    const tUrl = activeTrackerUrl();
+    if (!tUrl) return;
+    const label = button.textContent;
+    button.disabled = true; button.textContent = "…";
+    try {
+      const resp = await fetch(tUrl + "/responses" + (sid ? "?sid=" + encodeURIComponent(sid) : ""), {
+        cache: "no-store",
+        headers: { "Authorization": "Bearer " + ghToken }
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || ("Tracker HTTP " + resp.status) + (resp.status === 404 && !sid ? " (deploy the updated worker)" : ""));
+      }
+      const data = await resp.json();
+      const records = trackerRecords(data.sessions);
+      if (!records.length) throw new Error("No responses stored for this selection yet.");
+      const base = sid
+        ? "responses_" + safeName(records.length === 1 ? records[0].annotator : "session") + "_" + sid.slice(0, 6)
+        : "responses_all_annotators";
+      await exportRecords(records, format, base);
+      $("trackerStatus").textContent = `Exported ${records.length} annotator(s) as ${format.toUpperCase()}.`;
+    } catch (e) {
+      $("trackerStatus").textContent = "Export failed: " + e.message;
+    } finally {
+      button.disabled = false; button.textContent = label;
+    }
+  }
+  $("btnExportAllJson").addEventListener("click", e => exportFromTracker("", "json", e.currentTarget));
+  $("btnExportAllCsv").addEventListener("click", e => exportFromTracker("", "csv", e.currentTarget));
+
+  let fileRecords = [];
+  $("ratingsFiles").addEventListener("change", async e => {
+    fileRecords = [];
+    const bad = [];
+    for (const f of e.target.files) {
+      try {
+        const r = JSON.parse(await f.text());
+        if (!r || typeof r.ratings !== "object") throw Error();
+        fileRecords.push(fileRecord(r, "file:" + f.name));
+      } catch { bad.push(f.name); }
+    }
+    const study = await loadStudy();
+    const parts = fileRecords.map(r => {
+      const sum = summarize(r, study);
+      return `${r.annotator || "?"}: ${sum.items_complete}/${sum.items_total} items, ${sum.responses_rated} rated responses`;
+    });
+    $("filesStatus").textContent = (parts.join(" · ") || "No readable files.") + (bad.length ? ` Unreadable: ${bad.join(", ")}` : "");
+    $("filesStatus").className = "msg " + (fileRecords.length ? "ok" : "warn");
+    $("btnFilesJson").classList.toggle("hidden", !fileRecords.length);
+    $("btnFilesCsv").classList.toggle("hidden", !fileRecords.length);
+  });
+  const filesBase = () => fileRecords.length === 1 ? "responses_" + safeName(fileRecords[0].annotator) : "responses_files";
+  $("btnFilesJson").addEventListener("click", () => exportRecords(fileRecords, "json", filesBase()));
+  $("btnFilesCsv").addEventListener("click", () => exportRecords(fileRecords, "csv", filesBase()));
 
   // --- Decrypt archived submissions with coordinator .pem ---
   $("key").onchange = async event => {
@@ -516,6 +733,7 @@
     decryptedRecords = [];
     $("archiveTable").classList.add("hidden");
     $("btnDownloadAll").classList.add("hidden");
+    $("btnDownloadAllCsv").classList.add("hidden");
     status.textContent = "Reading archive…";
     status.className = "msg";
     try {
@@ -586,6 +804,7 @@
       if (decryptedRecords.length) {
         $("archiveTable").classList.remove("hidden");
         $("btnDownloadAll").classList.remove("hidden");
+        $("btnDownloadAllCsv").classList.remove("hidden");
       }
       status.textContent = `${seen.size} unique GitHub participants completed the study. ${invalid} unreadable or incomplete submissions.`;
       status.className = "msg ok";
@@ -604,6 +823,11 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
+  });
+
+  $("btnDownloadAllCsv").addEventListener("click", () => {
+    if (!decryptedRecords.length) return;
+    exportRecords(decryptedRecords.map(r => fileRecord(r, "github-archive")), "csv", "all_completed_ratings");
   });
 
   // Auto-restore session if token is already saved
