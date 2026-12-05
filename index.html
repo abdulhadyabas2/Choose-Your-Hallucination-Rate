@@ -42,6 +42,11 @@
   details summary { cursor:pointer; font-weight:600; }
   .rubric td { padding:3px 10px 3px 0; vertical-align:top; font-size:14px; }
   .hidden { display:none !important; }
+  .tts { font-size:13px; padding:4px 10px; min-height:32px; border-radius:16px; vertical-align:middle; white-space:nowrap; }
+  .tts[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .ttsbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 10px; font-size:13px; color:var(--muted); }
+  .ttsbar select { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; }
+  .resp h3 .tts { margin-inline-start:10px; letter-spacing:0; }
   @media (max-width:900px){ .layout{grid-template-columns:1fr} .imgwrap{position:static} .row .lbl{width:100%} }
 </style>
 <link rel="stylesheet" href="studio.css">
@@ -109,9 +114,15 @@ body.choosing > header, body.choosing > main {display:none}
     <div class="layout">
       <div class="imgwrap card"><a id="imgLink" target="_blank"><img id="img" alt="Study image"></a><div class="hint">Tap the image to open it full size and zoom.</div><div class="msg warn hidden" id="imgMsg"></div></div>
       <div class="card">
+        <div class="ttsbar hidden" id="ttsBar">
+          <button type="button" class="tts" id="ttsAll" data-tts="all" aria-pressed="false"></button>
+          <label for="ttsRate">Reading speed</label>
+          <select id="ttsRate"><option value="0.8">Slow</option><option value="1" selected>Normal</option><option value="1.2">Fast</option></select>
+        </div>
         <p class="q" id="question"></p>
+        <p class="hidden" id="ttsQwrap" style="margin:-4px 0 10px"><button type="button" class="tts" data-tts="q" aria-pressed="false"></button></p>
 
-        <div class="ref"><b>Reference answer</b> (written by a person; may be incomplete): <span id="ref"></span></div>
+        <div class="ref"><b>Reference answer</b> (written by a person; may be incomplete): <span id="ref"></span> <button type="button" class="tts hidden" id="ttsRef" data-tts="ref" aria-pressed="false"></button></div>
         <div id="responses"></div>
       </div>
     </div>
@@ -302,9 +313,78 @@ body.choosing > header, body.choosing > main {display:none}
     row.appendChild(o); return row;
   }
 
+  // ---- Text-to-speech (free, built into the browser: Web Speech API) ----
+  const synth = window.speechSynthesis;
+  const ttsOn = !ku && !!synth && typeof SpeechSynthesisUtterance !== "undefined";
+  let ttsKey = null, ttsUid = null, ttsRun = 0, ttsVoice = null;
+  function pickVoice(){
+    const vs = synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
+    const score = v => (/natural|neural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0) + (/^en[-_]US/i.test(v.lang) ? 2 : 0) + (v.localService ? 0 : 1);
+    ttsVoice = vs.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  if (ttsOn) {
+    pickVoice();
+    if (synth.addEventListener) synth.addEventListener("voiceschanged", pickVoice);
+    try { const r = localStorage.getItem("rate::ttsRate"); if (r) $("ttsRate").value = r; } catch(e) {}
+    $("ttsRate").addEventListener("change", () => { try { localStorage.setItem("rate::ttsRate", $("ttsRate").value); } catch(e) {} if (ttsKey) { const k = ttsKey; ttsStop(); ttsToggle(k); } });
+    window.addEventListener("pagehide", () => synth.cancel());
+  }
+  function ttsChunks(text){
+    // Short pieces avoid Chrome cutting off long utterances after ~15 seconds.
+    const out = [];
+    String(text || "").replace(/[*_#`>|~]+/g, " ").replace(/\s+/g, " ").trim().split(/(?<=[.!?;:])\s+/).forEach(part => {
+      while (part.length > 220) { let cut = part.lastIndexOf(" ", 220); if (cut < 80) cut = 220; out.push(part.slice(0, cut)); part = part.slice(cut).trim(); }
+      if (part) out.push(part);
+    });
+    return out;
+  }
+  function ttsTexts(key){
+    const it = study.items[pos];
+    const q = "Question. " + (it.question || "");
+    const ref = "Reference answer. " + (it.reference_answer || "none");
+    const resp = r => "Response " + r.slot + ". " + (r.text || "empty response");
+    if (key === "q") return [it.question || ""];
+    if (key === "ref") return [it.reference_answer || ""];
+    if (key === "all") return [q, ref].concat(it.responses.map(resp));
+    const r = it.responses.find(x => "r" + x.slot === key);
+    return r ? [r.text || ""] : [];
+  }
+  function ttsPaint(){
+    $$("[data-tts]").forEach(b => {
+      const on = b.dataset.tts === ttsKey;
+      b.setAttribute("aria-pressed", String(on));
+      b.textContent = on ? "\u25A0 Stop" : (b.dataset.tts === "all" ? "\uD83D\uDD0A Read all aloud" : "\uD83D\uDD0A Listen");
+      b.title = on ? "Stop reading" : "Read this text aloud";
+    });
+  }
+  function ttsStop(){ ttsRun++; ttsKey = null; if (synth) synth.cancel(); ttsPaint(); }
+  function ttsToggle(key){
+    if (!ttsOn) return;
+    if (ttsKey === key) { ttsStop(); return; }
+    ttsStop();
+    const chunks = [].concat(...ttsTexts(key).map(ttsChunks));
+    if (!chunks.length) return;
+    const run = ttsRun, rate = parseFloat($("ttsRate").value) || 1;
+    ttsKey = key; ttsUid = study.items[pos].uid; ttsPaint();
+    let i = 0;
+    const next = () => {
+      if (run !== ttsRun) return;
+      if (i >= chunks.length) { ttsKey = null; ttsPaint(); return; }
+      const u = new SpeechSynthesisUtterance(chunks[i++]);
+      u.lang = ttsVoice ? ttsVoice.lang : "en-US"; if (ttsVoice) u.voice = ttsVoice;
+      u.rate = rate;
+      u.onend = next;
+      u.onerror = e => { if (run === ttsRun && e.error !== "interrupted" && e.error !== "canceled") { ttsKey = null; ttsPaint(); } };
+      synth.speak(u);
+    };
+    next();
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tts]"); if (b) ttsToggle(b.dataset.tts); });
+
   let lastImgUid = null;
   function render(keepScroll){
     const it = study.items[pos];
+    if (ttsKey && ttsUid !== it.uid) ttsStop();
     const total = study.items.length, done = study.items.filter(itemDone).length;
     $("submitPanel").classList.toggle("hidden", done !== total);
     $("prog").textContent = number(done) + " / " + number(total) + tr(" done", " تەواو کراوە");
@@ -327,6 +407,7 @@ body.choosing > header, body.choosing > main {display:none}
       const cur = (ratings[it.uid] || {})[r.slot] || {};
       const d = document.createElement("div"); d.className = "resp" + (complete(cur) ? " done" : "");
       const h = document.createElement("h3"); h.textContent = tr("Response ", "وەڵامی ") + (ku ? ({A:"یەکەم",B:"دووەم"}[r.slot] || r.slot) : r.slot); d.appendChild(h);
+      if (ttsOn && r.text) { const sb = document.createElement("button"); sb.type = "button"; sb.className = "tts"; sb.dataset.tts = "r" + r.slot; h.appendChild(sb); }
       const t = document.createElement("div"); t.className = "text"; t.textContent = ku ? dictionary.items[it.uid].responses[r.slot] : r.text || "(empty response)"; d.appendChild(t);
       d.appendChild(optRow(tr("Hallucination?", "ئایا وەڵامەکە بانگەشەیەکی تێدایە کە وێنەکە پشتگیریی ناکات؟"), [1, 0], [tr("Yes", "بەڵێ"), tr("No", "نەخێر")], cur.hallucination, v => set(it.uid, r.slot, "hallucination", v)));
       d.appendChild(optRow(tr("Faithfulness", "وەڵامەکە تا چەند لەگەڵ وێنەکە دەگونجێت؟ (١ کەمترین، ٥ زۆرترین)"), [1,2,3,4,5], [1,2,3,4,5].map(number), cur.faithfulness, v => set(it.uid, r.slot, "faithfulness", v)));
@@ -337,6 +418,12 @@ body.choosing > header, body.choosing > main {display:none}
       d.appendChild(ta);
       box.appendChild(d);
     });
+    if (ttsOn) {
+      $("ttsBar").classList.remove("hidden");
+      $("ttsQwrap").classList.toggle("hidden", !it.question);
+      $("ttsRef").classList.toggle("hidden", !it.reference_answer);
+      ttsPaint();
+    }
     if (!keepScroll) window.scrollTo(0, 0);
   }
 
@@ -395,7 +482,7 @@ body.choosing > header, body.choosing > main {display:none}
     catch { $("envelope").select(); $("sendStatus").textContent = tr("Copy the selected text.", "دەقە دیاریکراوەکە کۆپی بکە."); }
   };
   document.addEventListener("keydown", e => {
-    if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("work").classList.contains("hidden")) return;
+    if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || $("work").classList.contains("hidden")) return;
     if (e.key === "ArrowRight") goNext();
     if (e.key === "ArrowLeft") goPrev();
   });
