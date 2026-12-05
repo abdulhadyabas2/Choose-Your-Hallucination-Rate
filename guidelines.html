@@ -84,4 +84,12 @@ of correctness</strong>.</p>
   This helps when disagreements are reviewed.</li>
 <li>Take breaks. Rating quality drops after about an hour.</li>
 <li>Press <strong>Export ratings</strong> at the end, and from time to time as a backup.</li>
-</ul><p><a href="index.html">Back to the rating page</a></p></body></html>
+</ul><p><a href="index.html">Back to the rating page</a></p><script src="survey-language.js"></script><script>
+if (new URLSearchParams(location.search).get("lang") === "ckb") {
+  document.body.hidden = true;
+  loadKurdish().then(() => {
+    document.querySelectorAll('a[href="index.html"]').forEach(a => a.href = "index.html?lang=ckb");
+  }).catch(() => {document.body.textContent = "ڕێنماییەکە بار نەکرا. پەڕەکە نوێ بکەرەوە.";})
+    .finally(() => {document.body.hidden = false;});
+}
+</script></body></html>

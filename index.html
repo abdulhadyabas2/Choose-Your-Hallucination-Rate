@@ -45,14 +45,29 @@
   @media (max-width:900px){ .layout{grid-template-columns:1fr} .imgwrap{position:static} .row .lbl{width:100%} }
 </style>
 <link rel="stylesheet" href="studio.css">
+<script src="survey-language.js"></script>
 <script src="tracker-config.js"></script>
 </head>
-<body>
+<body class="choosing">
+<style>
+body.choosing > header, body.choosing > main {display:none}
+#languageGate {max-width:34rem;margin:12vh auto;padding:2rem;text-align:center}
+#languageGate button {margin:.5rem}
+[dir=rtl] .text,[dir=rtl] .q,[dir=rtl] td {text-align:start}
+</style>
+<section class="card" id="languageGate">
+<h2 lang="ckb" dir="rtl">بە کام زمان بەردەوام دەبیت؟</h2>
+<p lang="en">Which language would you like to use?</p>
+<button type="button" data-lang="ckb" lang="ckb">کوردیی سۆرانی</button>
+<button type="button" data-lang="en" lang="en">English</button>
+<p id="langStatus" role="status"></p>
+</section>
 <header>
   <span class="mark" aria-hidden="true"></span><h1>Evaluation Studio</h1>
   <span class="progress" id="prog"></span>
   <div class="bar"><div id="barfill"></div></div>
   <span style="flex:1"></span>
+  <button id="changeLanguage" type="button"></button>
   <button id="btnExport" disabled>Export ratings</button>
   <button id="switchAnnot" hidden>Switch annotator</button>
   <a class="hdr-btn" href="admin.html">Dashboard</a>
@@ -95,7 +110,7 @@
       <div class="imgwrap card"><a id="imgLink" target="_blank"><img id="img" alt="Study image"></a><div class="hint">Tap the image to open it full size and zoom.</div><div class="msg warn hidden" id="imgMsg"></div></div>
       <div class="card">
         <p class="q" id="question"></p>
-        <p class="q" id="questionCkb" lang="ckb" dir="rtl"></p>
+
         <div class="ref"><b>Reference answer</b> (written by a person; may be incomplete): <span id="ref"></span></div>
         <div id="responses"></div>
       </div>
@@ -178,15 +193,41 @@
   const activeKey = "rate::active::" + location.pathname;
   if (params.get("id")) $("annot").value = params.get("id");
 
-  fetch("study_items.json", {cache: "no-cache"})
+  const lang = params.get("lang");
+  const ku = lang === "ckb";
+  const tr = (en, ckb) => ku ? ckb : en;
+  const number = n => n.toLocaleString(ku ? "ar-IQ" : "en");
+  let dictionary;
+  function choose(value) {
+    const url = new URL(location.href);
+    if (value) url.searchParams.set("lang", value);
+    else url.searchParams.delete("lang");
+    location.replace(url.href);
+  }
+  document.querySelectorAll("[data-lang]").forEach(button => {
+    button.onclick = () => choose(button.dataset.lang);
+  });
+  if (lang !== "en" && !ku) return;
+  $("changeLanguage").textContent = tr("Change language", "گۆڕینی زمان");
+  $("changeLanguage").onclick = () => choose("");
+  async function loadLanguage() {
+    if (ku) {
+      dictionary = await loadKurdish();
+      document.querySelector('a[href="guidelines.html"]').href = "guidelines.html?lang=ckb";
+    }
+    $("languageGate").hidden = true;
+    document.body.classList.remove("choosing");
+    return fetch("study_items.json", {cache: "no-cache"});
+  }
+  loadLanguage()
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(d => { study = d; if (!study.items || !study.items.length) throw new Error("no items");
-                 $("setupMsg").textContent = study.items.length + " items ready";
+                 $("setupMsg").textContent = number(study.items.length) + tr(" items ready"," پرسیار ئامادەیە");
                  try { if (!$("annot").value) $("annot").value = localStorage.getItem(activeKey) || ""; } catch(e) {}
                  checkReady();
                  if (annot && loadSaved()) startStudy();
                  else sendTrack(true); })
-    .catch(err => { $("setupMsg").textContent = "Could not load the study: " + err.message; $("setupMsg").className = "msg warn"; sendTrack(true); });
+    .catch(err => { $("setupMsg").textContent = tr("Could not load the study. Reload to retry.", "ڕاپرسییەکە بار نەکرا. پەڕەکە نوێ بکەرەوە."); $("setupMsg").className = "msg warn"; $("langStatus").textContent = $("setupMsg").textContent; sendTrack(true); });
 
   $("annot").addEventListener("input", checkReady);
   $("fResume").addEventListener("change", e => {
@@ -236,7 +277,7 @@
     if (field !== "note" && allDone && !completionExported) {
       completionExported = true;
       exportRatings();
-      $("finished").textContent = "Evaluation complete. Download requested for " + filename() + ". Use Export ratings to save another copy.";
+      $("finished").textContent = tr("Evaluation complete. Download requested for " + filename() + ". Use Export ratings to save another copy.", "هەڵسەنگاندن تەواو بوو. داگرتنی فایلەکە دەستی پێکرد. دەتوانیت کۆپییەکی دیکەی نمرەکانت دابگریت.");
       $("finished").classList.remove("hidden");
     }
   }
@@ -260,32 +301,31 @@
     const it = study.items[pos];
     const total = study.items.length, done = study.items.filter(itemDone).length;
     $("submitPanel").classList.toggle("hidden", done !== total);
-    $("prog").textContent = done + " / " + total + " done";
+    $("prog").textContent = number(done) + " / " + number(total) + tr(" done", " تەواو کراوە");
     $("barfill").style.width = (100 * done / total) + "%";
-    const labelText = "Item " + (pos + 1) + " of " + total + (itemDone(it) ? "  ✓" : "");
+    const labelText = tr("Item ", "پرسیاری ") + number(pos + 1) + tr(" of ", " لە ") + number(total) + (itemDone(it) ? "  ✓" : "");
     $$(".itemLabel").forEach(el => { el.textContent = labelText; });
     $$(".btnPrev").forEach(b => { b.disabled = pos === 0; });
     $$(".btnNext").forEach(b => { b.disabled = pos === total - 1; });
     if (lastImgUid !== it.uid) {
       const url = "images/" + it.image.split("/").pop();
       $("img").src = url; $("imgLink").href = url;
-      $("img").onerror = () => { $("imgMsg").textContent = "Image could not be loaded: " + url; $("imgMsg").classList.remove("hidden"); };
+      $("img").onerror = () => { $("imgMsg").textContent = tr("Image could not be loaded.", "وێنەکە بار نەکرا."); $("imgMsg").classList.remove("hidden"); };
       $("img").onload = () => $("imgMsg").classList.add("hidden");
       lastImgUid = it.uid;
     }
-    $("question").textContent = it.question;
-    $("questionCkb").textContent = it.question_ckb || "";
-    $("ref").textContent = it.reference_answer || "(none)";
+    $("question").textContent = ku ? it.question_ckb : it.question;
+    $("ref").textContent = ku ? dictionary.items[it.uid].reference : it.reference_answer || "(none)";
     const box = $("responses"); box.innerHTML = "";
     it.responses.forEach(r => {
       const cur = (ratings[it.uid] || {})[r.slot] || {};
       const d = document.createElement("div"); d.className = "resp" + (complete(cur) ? " done" : "");
-      const h = document.createElement("h3"); h.textContent = "RESPONSE " + r.slot; d.appendChild(h);
-      const t = document.createElement("div"); t.className = "text"; t.textContent = r.text || "(empty response)"; d.appendChild(t);
-      d.appendChild(optRow("Hallucination? / ئایا وەڵامەکە بانگەشەیەکی تێدایە کە وێنەکە پشتگیریی ناکات؟", [1, 0], ["Yes / بەڵێ", "No / نەخێر"], cur.hallucination, v => set(it.uid, r.slot, "hallucination", v)));
-      d.appendChild(optRow("Faithfulness / وەڵامەکە تا چەند لەگەڵ وێنەکە دەگونجێت؟ (١ کەمترین، ٥ زۆرترین)", [1,2,3,4,5], ["1","2","3","4","5"], cur.faithfulness, v => set(it.uid, r.slot, "faithfulness", v)));
-      d.appendChild(optRow("Informativeness / وەڵامەکە تا چەند بە تەواوی وەڵامی پرسیارەکە دەداتەوە؟ (١ کەمترین، ٥ زۆرترین)", [1,2,3,4,5], ["1","2","3","4","5"], cur.informativeness, v => set(it.uid, r.slot, "informativeness", v)));
-      const ta = document.createElement("textarea"); ta.placeholder = "Optional note (e.g. which claim is wrong)";
+      const h = document.createElement("h3"); h.textContent = tr("Response ", "وەڵامی ") + (ku ? ({A:"یەکەم",B:"دووەم"}[r.slot] || r.slot) : r.slot); d.appendChild(h);
+      const t = document.createElement("div"); t.className = "text"; t.textContent = ku ? dictionary.items[it.uid].responses[r.slot] : r.text || "(empty response)"; d.appendChild(t);
+      d.appendChild(optRow(tr("Hallucination?", "ئایا وەڵامەکە بانگەشەیەکی تێدایە کە وێنەکە پشتگیریی ناکات؟"), [1, 0], [tr("Yes", "بەڵێ"), tr("No", "نەخێر")], cur.hallucination, v => set(it.uid, r.slot, "hallucination", v)));
+      d.appendChild(optRow(tr("Faithfulness", "وەڵامەکە تا چەند لەگەڵ وێنەکە دەگونجێت؟ (١ کەمترین، ٥ زۆرترین)"), [1,2,3,4,5], [1,2,3,4,5].map(number), cur.faithfulness, v => set(it.uid, r.slot, "faithfulness", v)));
+      d.appendChild(optRow(tr("Informativeness", "وەڵامەکە تا چەند بە تەواوی وەڵامی پرسیارەکە دەداتەوە؟ (١ کەمترین، ٥ زۆرترین)"), [1,2,3,4,5], [1,2,3,4,5].map(number), cur.informativeness, v => set(it.uid, r.slot, "informativeness", v)));
+      const ta = document.createElement("textarea"); ta.placeholder = tr("Optional note (e.g. which claim is wrong)", "تێبینیی ئارەزوومەندانە (بۆ نموونە، کام بانگەشە هەڵەیە؟)");
       ta.value = cur.note || "";
       ta.addEventListener("input", () => set(it.uid, r.slot, "note", ta.value));
       d.appendChild(ta);
@@ -299,7 +339,7 @@
   function goNextOpen(){
     const n = study.items.length;
     for (let k = 1; k <= n; k++) { const j = (pos + k) % n; if (!itemDone(study.items[j])) { pos = j; save(); render(); return; } }
-    $$(".itemLabel").forEach(el => { el.textContent = "All items are complete. Please export your ratings."; });
+    $$(".itemLabel").forEach(el => { el.textContent = tr("All items are complete. Please export your ratings.", "هەموو پرسیارەکان تەواو بوون. نمرەکانت دابگرە."); });
   }
   $$(".btnPrev").forEach(b => b.addEventListener("click", goPrev));
   $$(".btnNext").forEach(b => b.addEventListener("click", goNext));
@@ -312,7 +352,7 @@
   function report(){
     const total = study.items.length, done = study.items.filter(itemDone).length;
     return { annotator: annot, exported: new Date().toISOString(), items_total: total, items_complete: done,
-                  study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, pos, ratings };
+                  language: lang, study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, pos, ratings };
   }
   function exportRatings(){
     const out = report();
@@ -330,7 +370,7 @@
     if (!study.items.every(itemDone)) return;
     try {
       const response = await fetch("ratings-public.json");
-      if (!response.ok) throw Error("Encryption key unavailable");
+      if (!response.ok) throw Error(tr("Encryption key unavailable", "کلیلی کۆدکردن بەردەست نییە."));
       const rsa = await crypto.subtle.importKey("jwk", await response.json(), {name:"RSA-OAEP",hash:"SHA-256"}, false, ["wrapKey"]);
       const aes = await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]);
       const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -338,15 +378,15 @@
       const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv}, aes, await new Response(compressed).arrayBuffer());
       const wrapped = await crypto.subtle.wrapKey("raw", aes, rsa, "RSA-OAEP");
       const body = JSON.stringify({version:1,key:base64(wrapped),iv:base64(iv),data:base64(cipher)});
-      if (body.length > 65000) throw Error("Submission exceeds GitHub's issue limit. Keep your downloaded backup and contact the coordinator.");
+      if (body.length > 65000) throw Error(tr("Submission exceeds GitHub's issue limit. Keep your downloaded backup and contact the coordinator.", "قەبارەی فایلەکە زۆرە. کۆپییە داگیراوەکەت بپارێزە و پەیوەندی بە بەڕێوەبەری توێژینەوەکەوە بکە."));
       $("envelope").value = body;
       $("handoff").hidden = false;
       $("sendStatus").textContent = "";
     } catch (e) { $("sendStatus").textContent = e.message; }
   };
   $("copyEnvelope").onclick = async () => {
-    try { await navigator.clipboard.writeText($("envelope").value); $("sendStatus").textContent = "Copied. Paste into the GitHub issue and choose Create."; }
-    catch { $("envelope").select(); $("sendStatus").textContent = "Copy the selected text."; }
+    try { await navigator.clipboard.writeText($("envelope").value); $("sendStatus").textContent = tr("Copied. Paste into the GitHub issue and choose Create.", "کۆپی کرا. لە خانەی وەسفی گیتهاب دایبنێ و دوگمەی دروستکردن هەڵبژێرە."); }
+    catch { $("envelope").select(); $("sendStatus").textContent = tr("Copy the selected text.", "دەقە دیاریکراوەکە کۆپی بکە."); }
   };
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("work").classList.contains("hidden")) return;
