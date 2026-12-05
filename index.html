@@ -54,6 +54,7 @@
   <div class="bar"><div id="barfill"></div></div>
   <span style="flex:1"></span>
   <button id="btnExport" disabled>Export ratings</button>
+  <button id="switchAnnot" hidden>Switch annotator</button>
   <a class="hdr-btn" href="admin.html">Dashboard</a>
 </header>
 <main>
@@ -94,6 +95,7 @@
       <div class="imgwrap card"><a id="imgLink" target="_blank"><img id="img" alt="Study image"></a><div class="hint">Tap the image to open it full size and zoom.</div><div class="msg warn hidden" id="imgMsg"></div></div>
       <div class="card">
         <p class="q" id="question"></p>
+        <p class="q" id="questionCkb" lang="ckb" dir="rtl"></p>
         <div class="ref"><b>Reference answer</b> (written by a person; may be incomplete): <span id="ref"></span></div>
         <div id="responses"></div>
       </div>
@@ -173,12 +175,17 @@
   }
 
   const params = new URLSearchParams(location.search);
+  const activeKey = "rate::active::" + location.pathname;
   if (params.get("id")) $("annot").value = params.get("id");
 
   fetch("study_items.json", {cache: "no-cache"})
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(d => { study = d; if (!study.items || !study.items.length) throw new Error("no items");
-                 $("setupMsg").textContent = study.items.length + " items ready"; checkReady(); sendTrack(true); })
+                 $("setupMsg").textContent = study.items.length + " items ready";
+                 try { if (!$("annot").value) $("annot").value = localStorage.getItem(activeKey) || ""; } catch(e) {}
+                 checkReady();
+                 if (annot && loadSaved()) startStudy();
+                 else sendTrack(true); })
     .catch(err => { $("setupMsg").textContent = "Could not load the study: " + err.message; $("setupMsg").className = "msg warn"; sendTrack(true); });
 
   $("annot").addEventListener("input", checkReady);
@@ -187,18 +194,33 @@
     f.text().then(t => { resumeData = JSON.parse(t); if (resumeData.annotator && !$("annot").value) $("annot").value = resumeData.annotator; checkReady(); });
   });
 
-  $("btnStart").addEventListener("click", () => {
+  $("btnStart").addEventListener("click", startStudy);
+  $("switchAnnot").addEventListener("click", () => {
+    try { localStorage.removeItem(activeKey); } catch(e) {}
+    const url = new URL(location.href);
+    url.searchParams.delete("id");
+    location.replace(url.href);
+  });
+  function startStudy(){
     annot = $("annot").value.trim();
     const saved = loadSaved();
-    if (resumeData && resumeData.ratings) { ratings = resumeData.ratings; pos = 0; }
-    else if (saved) { ratings = saved.ratings || {}; pos = saved.pos || 0; }
+    const progress = resumeData || saved;
+    if (progress) {
+      ratings = progress.ratings || {};
+      const next = study.items.findIndex(it => !itemDone(it));
+      pos = Number.isInteger(progress.pos) && progress.pos >= 0 && progress.pos < study.items.length
+        ? progress.pos : (next < 0 ? study.items.length - 1 : next);
+    }
+    save();
+    try { localStorage.setItem(activeKey, annot); } catch(e) {}
+    $("switchAnnot").hidden = false;
     trackStarted = true;
     $("setup").classList.add("hidden"); $("work").classList.remove("hidden");
     $("btnExport").disabled = false;
     completionExported = study.items.every(itemDone);
     render();
     scheduleTrack(true);
-  });
+  }
 
   function set(uid, slot, field, value){
     ratings[uid] = ratings[uid] || {};
@@ -206,7 +228,9 @@
     ratings[uid][slot][field] = value;
     ratings[uid][slot].t = new Date().toISOString();
     $("handoff").hidden = true;
-    save(); render(true);
+    save();
+    if (field === "note") return;
+    render(true);
     const allDone = study.items.every(itemDone);
     scheduleTrack(allDone);
     if (field !== "note" && allDone && !completionExported) {
@@ -250,6 +274,7 @@
       lastImgUid = it.uid;
     }
     $("question").textContent = it.question;
+    $("questionCkb").textContent = it.question_ckb || "";
     $("ref").textContent = it.reference_answer || "(none)";
     const box = $("responses"); box.innerHTML = "";
     it.responses.forEach(r => {
@@ -257,12 +282,12 @@
       const d = document.createElement("div"); d.className = "resp" + (complete(cur) ? " done" : "");
       const h = document.createElement("h3"); h.textContent = "RESPONSE " + r.slot; d.appendChild(h);
       const t = document.createElement("div"); t.className = "text"; t.textContent = r.text || "(empty response)"; d.appendChild(t);
-      d.appendChild(optRow("Hallucination?", [1, 0], ["Yes", "No"], cur.hallucination, v => set(it.uid, r.slot, "hallucination", v)));
-      d.appendChild(optRow("Faithfulness", [1,2,3,4,5], ["1","2","3","4","5"], cur.faithfulness, v => set(it.uid, r.slot, "faithfulness", v)));
-      d.appendChild(optRow("Informativeness", [1,2,3,4,5], ["1","2","3","4","5"], cur.informativeness, v => set(it.uid, r.slot, "informativeness", v)));
+      d.appendChild(optRow("Hallucination? / ئایا وەڵامەکە بانگەشەیەکی تێدایە کە وێنەکە پشتگیریی ناکات؟", [1, 0], ["Yes / بەڵێ", "No / نەخێر"], cur.hallucination, v => set(it.uid, r.slot, "hallucination", v)));
+      d.appendChild(optRow("Faithfulness / وەڵامەکە تا چەند لەگەڵ وێنەکە دەگونجێت؟ (١ کەمترین، ٥ زۆرترین)", [1,2,3,4,5], ["1","2","3","4","5"], cur.faithfulness, v => set(it.uid, r.slot, "faithfulness", v)));
+      d.appendChild(optRow("Informativeness / وەڵامەکە تا چەند بە تەواوی وەڵامی پرسیارەکە دەداتەوە؟ (١ کەمترین، ٥ زۆرترین)", [1,2,3,4,5], ["1","2","3","4","5"], cur.informativeness, v => set(it.uid, r.slot, "informativeness", v)));
       const ta = document.createElement("textarea"); ta.placeholder = "Optional note (e.g. which claim is wrong)";
       ta.value = cur.note || "";
-      ta.addEventListener("change", () => set(it.uid, r.slot, "note", ta.value));
+      ta.addEventListener("input", () => set(it.uid, r.slot, "note", ta.value));
       d.appendChild(ta);
       box.appendChild(d);
     });
@@ -287,7 +312,7 @@
   function report(){
     const total = study.items.length, done = study.items.filter(itemDone).length;
     return { annotator: annot, exported: new Date().toISOString(), items_total: total, items_complete: done,
-                  study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, ratings };
+                  study_first_uid: study.items[0].uid, user_agent: navigator.userAgent, pos, ratings };
   }
   function exportRatings(){
     const out = report();

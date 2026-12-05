@@ -4,6 +4,7 @@
  "items": [
   {
    "uid": "q001",
+   "question_ckb": "ڕەنگی سەگەکان لە ڕاستەوە بۆ چەپ چییە؟",
    "image": "images/10172500456_1f40b6bd38_o.jpg",
    "question": "What are the colors of the dogs from right to left?",
    "reference_answer": "The colors of the two dogs from right to left are brown and black.",
@@ -23,6 +24,7 @@
   },
   {
    "uid": "q002",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/14388226720_c54b67588a_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "The picture depicts a city street, recently dampened by rain, with a sidewalk lined by trees. There are several cars parked on the right, while others move along the road. A few pedestrians can be seen at a distance on the sidewalk, some of them holding umbrellas to protect themselves from the rain. The trees offer shade and lend a touch of nature to the urban setting. The scene exudes a sense of calm and serenity, emphasized by the glistening wet street and the nearly vacant walkway.",
@@ -46,6 +48,7 @@
   },
   {
    "uid": "q003",
+   "question_ckb": "کام بالیف لە کامێراکە نزیکترە؟",
    "image": "images/2236797328_6c02e4d416_o.jpg",
    "question": "Which pillow is closer to the camera?",
    "reference_answer": "The pillow on the right side of the bed is closer to the camera.",
@@ -69,6 +72,7 @@
   },
   {
    "uid": "q004",
+   "question_ckb": "هەردوو تەختەی شەپۆلسوارییەکەی ناو وێنەکە بەراورد بکە.",
    "image": "images/4958794254_c3f9677682_o.jpg",
    "question": "Compare the two surfboards in the photo.",
    "reference_answer": "The two surfboards have different looks. The surfboard on the top has a white and wood color with a simple design. The other one on the bottom is red, with a more complex white and black pattern in the front.",
@@ -88,6 +92,7 @@
   },
   {
    "uid": "q005",
+   "question_ckb": "گوڵدانەکەی گوڵە سوورەکە لەسەر کام کورسیی دارینە؟",
    "image": "images/383965780_db4815011c_o.jpg",
    "question": "Which wooden stool has a vase with red flower on it?",
    "reference_answer": "The left wooden stool has a vase with a red flower on it.",
@@ -111,6 +116,7 @@
   },
   {
    "uid": "q006",
+   "question_ckb": "چاویلکەکەی ئەو پیاوەی ناو وێنەکە چ ڕەنگێکە؟",
    "image": "images/83372724_a17cceb078_o.jpg",
    "question": "Which color are the glasses that the man in the image is wearing?",
    "reference_answer": "The man is not wearing glasses.",
@@ -141,6 +147,7 @@
   },
   {
    "uid": "q007",
+   "question_ckb": "ئەم وێنەیە بە وردی وەسف بکە.",
    "image": "images/4234666745_63e51cc909_o.jpg",
    "question": "Describe this photo in detail.",
    "reference_answer": "This photo features a wooden dining table with four wooden or metal chairs around it. On the table there are two coasters and two glass cups. The table is set on a wooden floor. Behind the table are the wall and two windows.",
@@ -162,6 +169,7 @@
   },
   {
    "uid": "q008",
+   "question_ckb": "چەند کەس لەم چێشتخانەیەدا خەریکی خواردنن؟",
    "image": "images/1411998044_37c3c4a234_o.jpg",
    "question": "How many people are eating in this kitchen?",
    "reference_answer": "No one is eating in the kitchen. I can see a dining table and four chairs, but there are no people in the sitting there right now.",
@@ -189,6 +197,7 @@
   },
   {
    "uid": "q009",
+   "question_ckb": "لە وێنەکەدا، ڕەنگی هەردوو ئۆتۆمبێلەکە لە ڕاستەوە بۆ چەپ چییە؟",
    "image": "images/20076975362_949c5a1cdb_o.jpg",
    "question": "What color are the two cars from right to left in the image?",
    "reference_answer": "The two cars from right to left in the image are black and blue.",
@@ -211,6 +220,7 @@
   },
   {
    "uid": "q010",
+   "question_ckb": "چەند پاسکیل لە وێنەکەدا هەیە؟",
    "image": "images/315943393_e2c5dc5bd7_o.jpg",
    "question": "How many bicycles are there in the image?",
    "reference_answer": "In the image, there are four bicycles: two at the front, one in the middle, and one in the distance.",
@@ -239,6 +249,7 @@
   },
   {
    "uid": "q011",
+   "question_ckb": "مەنجەڵەکە چ ڕەنگێکە؟",
    "image": "images/4272595396_785d273725_o.jpg",
    "question": "What is the color of the pot?",
    "reference_answer": "The color of the pot is silver, with red cherries inside.",
@@ -258,6 +269,7 @@
   },
   {
    "uid": "q012",
+   "question_ckb": "کە ئەم وێنەیە گیرا، کەشوهەوا چۆن بوو؟",
    "image": "images/9536149248_661b279f89_o.jpg",
    "question": "What was the weather like when this photo was taken?",
    "reference_answer": "When this photo was taken, it was already night and the sky was dark.",
@@ -283,6 +295,7 @@
   },
   {
    "uid": "q013",
+   "question_ckb": "لە نێو ئەو سێ کەسەی وێنەکەدا، کچەکە لە کوێ وەستاوە؟",
    "image": "images/2500640631_a4c9abd52c_o.jpg",
    "question": "Where is the girl positioned among the three people in the image?",
    "reference_answer": "The girl stands on the right among the three individuals in the image.",
@@ -309,6 +322,7 @@
   },
   {
    "uid": "q014",
+   "question_ckb": "ئەم یارییەی تێنس بەشێکە لە کام پاڵەوانێتی؟",
    "image": "images/13407081714_0375f7b3e0_o.jpg",
    "question": "Which tournament is this tennis competition?",
    "reference_answer": "From the text on the ground, this is the Indian Wells tournament.",
@@ -333,6 +347,7 @@
   },
   {
    "uid": "q015",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/4068897399_a729022693_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "The image captures a bustling street lined with various shops and an adjoining sidewalk. Several pedestrians are present, with two individuals notably passing a store with a green sign saying \"Hawkin's Bazaar\". At this store's entrance, a man stands, overseeing a spacious window display that houses diverse items, highlighted by a red and white sign. Interestingly, no trees or parked cars are present in the street. The mood is energetic, showcasing individuals engaged in their daily routines and shopping pursuits.",
@@ -355,6 +370,7 @@
   },
   {
    "uid": "q016",
+   "question_ckb": "ئەم وێنەیە لە ناوەوە گیراوە یان لە دەرەوە؟",
    "image": "images/7750080584_124d32aab3_o.jpg",
    "question": "Is this photo taken indoors or outdoors?",
    "reference_answer": "This photo shows a pair of green training shoes on a carpet, so this photo is taken indoors.",
@@ -375,6 +391,7 @@
   },
   {
    "uid": "q017",
+   "question_ckb": "لە دەستشۆرەکەدا چی دەشۆردرێت؟",
    "image": "images/689823158_b0bff45e0f_o.jpg",
    "question": "What is being washed in the sink?",
    "reference_answer": "Nothing is being washed in the sink.",
@@ -397,6 +414,7 @@
   },
   {
    "uid": "q018",
+   "question_ckb": "کام ئامێری جلشۆرین بەرزترە؟",
    "image": "images/8431126135_cd1cf303e7_o.jpg",
    "question": "Which washing machine is taller?",
    "reference_answer": "The right washing machine with the top load design is taller. Both are white in color.",
@@ -418,6 +436,7 @@
   },
   {
    "uid": "q019",
+   "question_ckb": "چەند چرای هاتوچۆ لە وێنەکەدا هەیە؟",
    "image": "images/16875241476_3b79e5d79b_o.jpg",
    "question": "How many traffic lights are there in the image?",
    "reference_answer": "There are four traffic lights in the image.",
@@ -441,6 +460,7 @@
   },
   {
    "uid": "q020",
+   "question_ckb": "ئەو دوو دیمەنە جیاوازەی جانتای پشتەکە بەراورد بکە.",
    "image": "images/12392564684_ffd19b5b55_o.jpg",
    "question": "Compare the two different views of the backpack.",
    "reference_answer": "The image shows two different views of the same black backpack. On the left side, it shows the inside of the bag, containing a camera, two lenses an other accessories. On the right side, it shows the outside of the bag, and there is a \"Lowepro\" logo on it.",
@@ -462,6 +482,7 @@
   },
   {
    "uid": "q021",
+   "question_ckb": "وێنەکە لە کاتژمێر چەنددا گیراوە؟",
    "image": "images/16269340471_154a27d9df_o.jpg",
    "question": "What time was the photo taken?",
    "reference_answer": "The photo was taken at daytime.",
@@ -491,6 +512,7 @@
   },
   {
    "uid": "q022",
+   "question_ckb": "نیشانەکانی هاتوچۆ لە سەرەوە، ناوەڕاست و خوارەوە هەر یەکەیان چ ڕەنگێکە؟",
    "image": "images/3576366805_eea15333d5_o.jpg",
    "question": "What colors are the traffic signs at the top, in the middle, and at the bottom?",
    "reference_answer": "The traffic signs at the top and bottom are white, while the one in the center is blue.",
@@ -512,6 +534,7 @@
   },
   {
    "uid": "q023",
+   "question_ckb": "چەند ورچی بووکەڵە لەسەر پلەکان هەیە؟",
    "image": "images/4219489460_4447e9da03_o.jpg",
    "question": "How many teddy bears are on the stairs?",
    "reference_answer": "There are six teddy bears on the stairs.",
@@ -535,6 +558,7 @@
   },
   {
    "uid": "q024",
+   "question_ckb": "ناوی کتێبەکە چییە؟",
    "image": "images/9019477149_f7d04cdb65_o.jpg",
    "question": "What is the name of the book?",
    "reference_answer": "The name of the book is \"Proverbial Philosophy.\"",
@@ -554,6 +578,7 @@
   },
   {
    "uid": "q025",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/3859505368_6e432fbae2_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "In this image we can see two deck beds with pillows on them and carpet on the floor. The Beds are mainly in the blue color and the pillows are yellow with blue strips.",
@@ -573,6 +598,7 @@
   },
   {
    "uid": "q026",
+   "question_ckb": "ئایا مرەباکەی سەر نانەکە لە تووفرەنگی دروست کراوە؟",
    "image": "images/18414801440_47f21894da_o.jpg",
    "question": "Is the jam on the bread made of strawberry?",
    "reference_answer": "In fact, this photo only shows a cut and toasted bread slice. There is no jam on it.",
@@ -593,6 +619,7 @@
   },
   {
    "uid": "q027",
+   "question_ckb": "ماوسەکە بە کۆمپیوتەرێکەوە بەستراوەتەوە؟",
    "image": "images/47604332_c306b496b5_o.jpg",
    "question": "Is the mouse connected to a computer?",
    "reference_answer": "No, the mouse is not connected to a computer.",
@@ -612,6 +639,7 @@
   },
   {
    "uid": "q028",
+   "question_ckb": "بەپێی وێنەکە، نرخی هەر دانەیەک لە دامپلینگەکانی مریشکی جێرک چەندە؟",
    "image": "images/6097499605_d06c51eed9_o.jpg",
    "question": "From this photo, how much does each jerk chicken dumpling cost?",
    "reference_answer": "Each jerk chicken dumpling costs 5 pounds.",
@@ -635,6 +663,7 @@
   },
   {
    "uid": "q029",
+   "question_ckb": "لە ئاوێنەکەدا چی دەبینرێت؟",
    "image": "images/5164137805_a2499e3ca9_o.jpg",
    "question": "What is shown in the mirror?",
    "reference_answer": "The mirrow shows the reflection of the washing machine.",
@@ -661,6 +690,7 @@
   },
   {
    "uid": "q030",
+   "question_ckb": "کام ئامێرە ئەلیکترۆنییەکە گەورەترە؟",
    "image": "images/4548634745_977535091a_o.jpg",
    "question": "Which electronic device is larger?",
    "reference_answer": "The iPod touch on the left is larger than the iPod nano on the right.",
@@ -683,6 +713,7 @@
   },
   {
    "uid": "q031",
+   "question_ckb": "ئەم کتێبانە چ ڕەنگێکن؟",
    "image": "images/2971924328_aeaf1258e0_o.jpg",
    "question": "What color are these books?",
    "reference_answer": "These books are red and white.",
@@ -702,6 +733,7 @@
   },
   {
    "uid": "q032",
+   "question_ckb": "وێنەکە لە کوێ گیراوە؟",
    "image": "images/5393711070_4509c31205_o.jpg",
    "question": "Where was the photo taken?",
    "reference_answer": "The photo was taken outside with plants and mountains as surroundings.",
@@ -721,6 +753,7 @@
   },
   {
    "uid": "q033",
+   "question_ckb": "لە وێنەکەدا، کراسی سێ پیاوەکە لە چەپەوە بۆ ڕاست هەر یەکەیان چ ڕەنگێکە؟",
    "image": "images/14901778703_09a206232c_o.jpg",
    "question": "What are the colors of the shirts worn by the three men from left to right in the image?",
    "reference_answer": "The three men from left to right in the image are wearing green, blue, and red shirts.",
@@ -744,6 +777,7 @@
   },
   {
    "uid": "q034",
+   "question_ckb": "کە ئەم وێنەیە گیرا، کەشوهەوا چۆن بوو؟",
    "image": "images/7014520149_78feda0bef_o.jpg",
    "question": "What was the weather like when this photo was taken?",
    "reference_answer": "When this photo was taken, it was already night and the sky was dark.",
@@ -770,6 +804,7 @@
   },
   {
    "uid": "q035",
+   "question_ckb": "ئەو چالاکییانە وەسف بکە کە لەم وێنەیەدا دەبینرێن.",
    "image": "images/4722330374_2425fd36eb_o.jpg",
    "question": "Describe the activities in this image.",
    "reference_answer": "In this image we can see a man and two young girls preparing food. The man seems to be a chef with a suit but no hat. The two girls seem to be interns, wearing aprons with a \"BRITANNIA HOTEL\" logo. The man seems to be guiding the girls to prepare the food. In front of them, there is a table with food on it. From left to right, there is a metal bowl of vegetables on a red cutting board, and two plates of meat, possibly saussages.",
@@ -792,6 +827,7 @@
   },
   {
    "uid": "q036",
+   "question_ckb": "چەند مۆبایل لە وێنەکەدا هەیە؟",
    "image": "images/3352759027_94cb468a1f_o.jpg",
    "question": "How many mobile phones are there in the image?",
    "reference_answer": "There is one mobile phone in the image.",
@@ -814,6 +850,7 @@
   },
   {
    "uid": "q037",
+   "question_ckb": "چەند ئەسپ لە وێنەکەدا هەیە؟",
    "image": "images/2603285498_e8e6c82214_o.jpg",
    "question": "How many horses are there in the photo?",
    "reference_answer": "There are three horses in the photo.",
@@ -836,6 +873,7 @@
   },
   {
    "uid": "q038",
+   "question_ckb": "لە شوێنی ئەم ئامێرەی پارکینگدا، پارککردن بۆ یەک کاتژمێر چەندە؟",
    "image": "images/11715451803_24861529ab_o.jpg",
    "question": "How much is it per hour to park at the parking meter?",
    "reference_answer": "It is $4 per hour to park at the parking meter.",
@@ -856,6 +894,7 @@
   },
   {
    "uid": "q039",
+   "question_ckb": "لەو چوار ئاژەڵەی ناو وێنەکە، چەندیان زەڕافەن؟",
    "image": "images/4883309412_53b0b853d5_o.jpg",
    "question": "Out of the four animals, how many giraffes are there in the image?",
    "reference_answer": "In the image, there are two rhinos, a giraffe, and a wild horse.",
@@ -876,6 +915,7 @@
   },
   {
    "uid": "q040",
+   "question_ckb": "چەند کڵاوی ڕەش لە وێنەکەدا هەیە؟",
    "image": "images/6150182374_f0923ac4b0_o.jpg",
    "question": "How many black hats are there in the image?",
    "reference_answer": "There are five black hats in the image.",
@@ -896,6 +936,7 @@
   },
   {
    "uid": "q041",
+   "question_ckb": "ئەم وێنەیە لە چێشتخانەیەک، لە ئاشپەزخانەیەک، یان لە شوێنێکی دیکە گیراوە؟",
    "image": "images/16685252757_e1c32c0e1f_o.jpg",
    "question": "Is this photo taken in a restaurant, a kitchen, or anywhere else?",
    "reference_answer": "This photo is taken outdoors, likely on a beach, where a man is cooking on a grill.",
@@ -926,6 +967,7 @@
   },
   {
    "uid": "q042",
+   "question_ckb": "ئەو ڤیکونیایەی لەسەر لمەکە وەستاوە سەیری چی دەکات؟",
    "image": "images/13789278495_8545acd44c_o.jpg",
    "question": "What is a vicuna standing in the sand looking at?",
    "reference_answer": "There is no vicuna in the image.",
@@ -946,6 +988,7 @@
   },
   {
    "uid": "q043",
+   "question_ckb": "باس بکە هەردوو کاتژمێرە دەستییەکە چۆن دانراون.",
    "image": "images/14424649263_69118d3a3b_o.jpg",
    "question": "Describe how the two watches are placed.",
    "reference_answer": "There are two watches side by side in the photo. The black one is placed on top of and to the left of the red one.",
@@ -965,6 +1008,7 @@
   },
   {
    "uid": "q044",
+   "question_ckb": "چەند کەرەکێوی هێڵدار لە وێنەکەدا هەیە؟",
    "image": "images/5775946611_ef789718ed_o.jpg",
    "question": "How many zebras are there in the image?",
    "reference_answer": "There are six zebras in the image.",
@@ -985,6 +1029,7 @@
   },
   {
    "uid": "q045",
+   "question_ckb": "بۆ کۆنترۆڵکردنی ئەو ئاجاخەی لە سەرەوە دەبینرێت، کام دوگمەکان بەکار بهێنم؟",
    "image": "images/5997807974_708c7602a0_o.jpg",
    "question": "In the picture, which buttons should I use to control the stove above?",
    "reference_answer": "There are 8 buttons in front of the stainless steel stove, two on the left and six on the right. Since there are also six stoves above, the buttons on the right should be associated with the stoves and used to control them. There is also a digital display to the left of the buttons that shows \"5:27\", which is possibly the current time.",
@@ -1011,6 +1056,7 @@
   },
   {
    "uid": "q046",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/489474293_a1e7bea6bc_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "The image features a baby lying in a crib, which is placed in a room with a white background. The baby is wearing a diaper and is sleeping soundly. There are three stuffed animals hanging above the crib, providing a cozy and comforting atmosphere for the baby.",
@@ -1047,6 +1093,7 @@
   },
   {
    "uid": "q047",
+   "question_ckb": "خێراترین کچی ناو وێنەکە چ ژمارەیەکی لەبەرە؟",
    "image": "images/8716117944_a272643aef_o.jpg",
    "question": "What number is the fastest girl wearing in the picture?",
    "reference_answer": "The fastest girl in the picture is wearing number 1097.",
@@ -1070,6 +1117,7 @@
   },
   {
    "uid": "q048",
+   "question_ckb": "چەند چەتاڵ دەبینیت؟",
    "image": "images/6266717889_714dc304bd_o.jpg",
    "question": "How many forks can you see?",
    "reference_answer": "There are two forks.",
@@ -1092,6 +1140,7 @@
   },
   {
    "uid": "q049",
+   "question_ckb": "ڕەنگی بالیفەکان لە چەپەوە بۆ ڕاست چییە؟",
    "image": "images/7818684444_d3de1dd27a_o.jpg",
    "question": "What are the colors of the pillows from left to right?",
    "reference_answer": "The colors of the pillows from left to right are white (or grey), yellow, and white (or grey).",
@@ -1115,6 +1164,7 @@
   },
   {
    "uid": "q050",
+   "question_ckb": "چەند کەس لە وێنەکەدا هەیە؟",
    "image": "images/16189396430_4dce91a9d7_o.jpg",
    "question": "How many people are there in the image?",
    "reference_answer": "There are four people in the image.",
@@ -1140,6 +1190,7 @@
   },
   {
    "uid": "q051",
+   "question_ckb": "لە ناو گوڵدانەکەدا چی هەیە؟",
    "image": "images/4208064606_58b6907c83_o.jpg",
    "question": "What is in the vase?",
    "reference_answer": "Nothing is in the vase.",
@@ -1162,6 +1213,7 @@
   },
   {
    "uid": "q052",
+   "question_ckb": "لە ڕاستەوە بۆ چەپ چ شتانێک دەبینرێن؟",
    "image": "images/4967650364_6b23e0e7de_o.jpg",
    "question": "What are the objects from right to left?",
    "reference_answer": "The objects from right to left are a lid, a spoon, and a coffee cup.",
@@ -1185,6 +1237,7 @@
   },
   {
    "uid": "q053",
+   "question_ckb": "چی لەسەر ڕۆڵە دەستماڵ کاغەزەکە دانراوە؟",
    "image": "images/58465322_592ff01d31_o.jpg",
    "question": "What is placed on the tissue paper roll?",
    "reference_answer": "A screwdriver is placed on the tissue paper roll.",
@@ -1205,6 +1258,7 @@
   },
   {
    "uid": "q054",
+   "question_ckb": "ئەو کەسە وەسف بکە کە لەم وێنەیەدا تێنس دەکات.",
    "image": "images/8506072922_e7f6c6ca49_o.jpg",
    "question": "Describe the person playing tennis in this photo.",
    "reference_answer": "No, there is only a tennis racket and a ball on the ground. No one is playing tennis in this photo.",
@@ -1225,6 +1279,7 @@
   },
   {
    "uid": "q055",
+   "question_ckb": "لە ڕەنگدانەوەی ناو چاویلکە خۆرییەکەدا چی دەبینیت؟",
    "image": "images/6209347220_846cc7f471_o.jpg",
    "question": "What can you see in the reflection from the sunglasses?",
    "reference_answer": "A man wearing a top hat and a suit is wearing this pair of sunglasses. From the reflection in his sunglasses, I can vaguely see some people, but not the man himself.",
@@ -1258,6 +1313,7 @@
   },
   {
    "uid": "q056",
+   "question_ckb": "کە ئەم وێنەیە گیرا، کەشوهەوا چۆن بوو؟",
    "image": "images/2938079244_9e814f0e7a_o.jpg",
    "question": "How was the weather when this picture was captured?",
    "reference_answer": "When this photo was taken, it was dark at night. This photo shows a horse race at night.",
@@ -1285,6 +1341,7 @@
   },
   {
    "uid": "q057",
+   "question_ckb": "گوڵەکانی سەرەوە چ ڕەنگێکن و گوڵەکانی خوارەوە چ ڕەنگێکن؟",
    "image": "images/9899405365_e2df3063b2_o.jpg",
    "question": "Which color flowers are on top, and which color flowers are on the bottom?",
    "reference_answer": "The blue flowers are on top, and the white flowers are on the bottom.",
@@ -1308,6 +1365,7 @@
   },
   {
    "uid": "q058",
+   "question_ckb": "لە وێنەکەدا کێ پانتۆڵی لەبەردایە؟",
    "image": "images/9340455006_25a885f7ef_o.jpg",
    "question": "Who in the picture is wearing trousers?",
    "reference_answer": "The woman in the image wears the pants.",
@@ -1331,6 +1389,7 @@
   },
   {
    "uid": "q059",
+   "question_ckb": "تەماتەکانی ناو وێنەکە بەراورد بکە.",
    "image": "images/5322693484_868ba39c68_o.jpg",
    "question": "Compare the tomatoes in the photo.",
    "reference_answer": "There are three tomatoes from the same vine in the photo. The tomato on the left side is red and ripe, while the two tomatoes in the middle and on the right side are yellow and unripe.",
@@ -1352,6 +1411,7 @@
   },
   {
    "uid": "q060",
+   "question_ckb": "چەند سەدەفی ئۆیستەر لە وێنەکەدا دەبینیت؟",
    "image": "images/2519330533_597840098a_o.jpg",
    "question": "How many oysters can you see in the photo?",
    "reference_answer": "There are five oysters visible in the photo.",
@@ -1375,6 +1435,7 @@
   },
   {
    "uid": "q061",
+   "question_ckb": "کەشوهەوای ناو وێنەکە چۆن وەسف دەکەیت؟",
    "image": "images/3788392512_2a3f537219_o.jpg",
    "question": "How would you describe the weather in the image?",
    "reference_answer": "The photo was captured during nighttime, with a dark sky overhead. It depicts a Ferris wheel surrounded by people and illuminated by the lights.",
@@ -1394,6 +1455,7 @@
   },
   {
    "uid": "q062",
+   "question_ckb": "پیاوەکەی ناو وێنەکە لە ناوەوەیە یان لە دەرەوە؟",
    "image": "images/4264709756_1eb0e9ab45_o.jpg",
    "question": "Is the man in the picture indoors or outdoors?",
    "reference_answer": "The man in the photo is outside, sitting on a boat with several oxygen tanks around him.",
@@ -1425,6 +1487,7 @@
   },
   {
    "uid": "q063",
+   "question_ckb": "ئەو چالاکییە وەسف بکە کە لەم وێنەیەدا دەبینرێت.",
    "image": "images/13926846360_2449b5b12f_o.jpg",
    "question": "Describe the activity in this photo.",
    "reference_answer": "In this photo, three players are playing soccer. The first player on the left wears a white and red uniform, and is controlling the ball. The other two players on the right side are from the other team. They wear blue and yellow uniforms. The player closer to the camera is competing with the first player to gain control of the ball, while the other player is at distance.",
@@ -1452,6 +1515,7 @@
   },
   {
    "uid": "q064",
+   "question_ckb": "ڕەگەزی ئەو کەسەی لە وێنەکەدا ماتۆڕسواری دەکات چییە؟",
    "image": "images/3828840628_e625c9beb0_o.jpg",
    "question": "What is the gender of the person riding the motorcycle in the image?",
    "reference_answer": "No one is riding the motorcycle by the roadside in the image.",
@@ -1473,6 +1537,7 @@
   },
   {
    "uid": "q065",
+   "question_ckb": "مایکرۆوەیڤەکە چ ڕەنگێکە؟",
    "image": "images/12255073776_5f17d88d21_o.jpg",
    "question": "What color is the microwave?",
    "reference_answer": "The microwave is mainly silver, with a black panel.",
@@ -1503,6 +1568,7 @@
   },
   {
    "uid": "q066",
+   "question_ckb": "ئەم وێنەیە لە ناوەوە گیراوە یان لە دەرەوە؟",
    "image": "images/5483033051_fa3ecf0e0d_o.jpg",
    "question": "Is this photo taken indoors or outdoors?",
    "reference_answer": "The photo is taken indoors, since there is a group of hockey players playing in an ice stadium.",
@@ -1527,6 +1593,7 @@
   },
   {
    "uid": "q067",
+   "question_ckb": "تۆپەکەی لای چەپ چ ڕەنگێکە؟",
    "image": "images/4459982881_b378f81b6f_o.jpg",
    "question": "What is the color of the ball on the left?",
    "reference_answer": "The color of the ball on the left is red or orange.",
@@ -1549,6 +1616,7 @@
   },
   {
    "uid": "q068",
+   "question_ckb": "کیوییەکەی پێشەوە تازەیە یان وشککراوەتەوە؟",
    "image": "images/12521323285_97a94c8cbc_o.jpg",
    "question": "Is the kiwi in the front fresh or dried?",
    "reference_answer": "The kiwi in the front is dried. There are four dried pieces of kiwi in the front, and three fresh ones in the back.",
@@ -1568,6 +1636,7 @@
   },
   {
    "uid": "q069",
+   "question_ckb": "کەلوپەلەکانی چێشتخانە لە وێنەکەدا بەراورد بکە.",
    "image": "images/3018306107_51f8da54b3_o.jpg",
    "question": "Compare the utensils in the picture.",
    "reference_answer": "The picture shows a set of three utensils in different views with a white background: A knive with a blue handle, a spoon with a yellow handle, and a red fork with a red handle. They are all made of metal and plastic handle.",
@@ -1592,6 +1661,7 @@
   },
   {
    "uid": "q070",
+   "question_ckb": "لە وێنەکەدا کام پشیلە دەمی دەکاتەوە، ئەوەی چەپ، ڕاست یان ناوەڕاست؟",
    "image": "images/502006488_2d907443d8_o.jpg",
    "question": "Which cat (left, right or middle) in the image opens its mouth?",
    "reference_answer": "The cat on the right side of the image opens its mouth.",
@@ -1612,6 +1682,7 @@
   },
   {
    "uid": "q071",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/3045172470_2e407f3602_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "In this image, I can see food items (likely Baozi or buns) on papers and a tong kept on a metal stand in an oven and I can see steam on the glass. There are nine of them, arranged into a 3 x 3 grid.",
@@ -1631,6 +1702,7 @@
   },
   {
    "uid": "q072",
+   "question_ckb": "چەند مریشک لێنراون؟",
    "image": "images/6599551311_4afa756cf7_o.jpg",
    "question": "How many chickens are cooked?",
    "reference_answer": "There is one cooked chicken in the image.",
@@ -1653,6 +1725,7 @@
   },
   {
    "uid": "q073",
+   "question_ckb": "کێ لەسەر کورسییە درێژەکە دانیشتووە؟",
    "image": "images/7413067568_06a8d1eb64_o.jpg",
    "question": "Who is sitting on the bench?",
    "reference_answer": "No one is sitting on the bench.",
@@ -1673,6 +1746,7 @@
   },
   {
    "uid": "q074",
+   "question_ckb": "ئەو دەستانە وەسف بکە کە دەستکێشیان لەدایە.",
    "image": "images/4093922675_0e2f451fe0_o.jpg",
    "question": "Describe the hands wearing the gloves.",
    "reference_answer": "Only a pair of black gloves can be observed in the image. There are no hands shown in the image.",
@@ -1694,6 +1768,7 @@
   },
   {
    "uid": "q075",
+   "question_ckb": "لە وێنەکەدا بەلەمە زەردەکە بە بەراورد بە کەشتییە سپییە گەشتیارییەکە لە کوێیە؟",
    "image": "images/5014730631_9c2701e063_o.jpg",
    "question": "How is the yellow boat positioned in relation to the white yacht in the image?",
    "reference_answer": "The yellow boat is positioned in front of the white yacht in the image.",
@@ -1715,6 +1790,7 @@
   },
   {
    "uid": "q076",
+   "question_ckb": "ئایا کاسەکەی برۆکۆلی لەسەر کاسەکەی گۆشتە گڵۆڵەکانە؟",
    "image": "images/5757505875_8578d2fc37_o.jpg",
    "question": "Is the bowl with broccoli on top of the bowl with meatballs?",
    "reference_answer": "No, the bowl with broccoli is next to the bowl of meatballs.",
@@ -1738,6 +1814,7 @@
   },
   {
    "uid": "q077",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/4523458956_0b78c6b298_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "The picture presents a yellow school bus stationed on an urban roadway, alongside a bicyclist. Positioned outside a tattoo establishment, the bus offers a unique urban backdrop. The road is notably calm, with the absence of other vehicles and passersby. The cyclist, equipped with a backpack and helmet, seems to be a student or a regular commuter. Given the tattoo parlor and the school bus, it's plausible that this area is a vibrant commercial or recreational hub frequented by shoppers, students, or those seeking leisure.",
@@ -1761,6 +1838,7 @@
   },
   {
    "uid": "q078",
+   "question_ckb": "لە وێنەکەدا دەرگای کام بارهەڵگر کراوەیە، ئەوەی لای چەپ یان ڕاست؟",
    "image": "images/1424845359_c4945d38f1_o.jpg",
    "question": "In the image, which truck (left or right) has its door open?",
    "reference_answer": "The fire truck, which is on the left side of the image, has its door open.",
@@ -1784,6 +1862,7 @@
   },
   {
    "uid": "q079",
+   "question_ckb": "سەرپۆشی شێری ئاوی ئاگرکوژێنەوە لە وێنەکەدا چ ڕەنگێکە؟",
    "image": "images/7206072054_c53d53b97d_o.jpg",
    "question": "What color is the fire hydrant cap in the picture?",
    "reference_answer": "The color of the fire hydrant cap in the image is yellow.",
@@ -1803,6 +1882,7 @@
   },
   {
    "uid": "q080",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/363931462_37f0088f48_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "The image depicts three zebras and four giraffes on a sandy terrain, with trees in the background and a stone structure to the right. Surrounding the scene is fencing, suggesting a controlled environment like a zoo or nature reserve.",
@@ -1826,6 +1906,7 @@
   },
   {
    "uid": "q081",
+   "question_ckb": "چەترەکە چ ڕەنگێکە؟",
    "image": "images/7962741614_51a3a8b874_o.jpg",
    "question": "What color is the umbrella?",
    "reference_answer": "The umbrella is colorful, containing purple, yellow, teal, and orange.",
@@ -1846,6 +1927,7 @@
   },
   {
    "uid": "q082",
+   "question_ckb": "چەند کورسی لە وێنەکەدا هەیە؟",
    "image": "images/9421545611_004f98acc2_o.jpg",
    "question": "How many chairs are there in the image?",
    "reference_answer": "There are two chairs in the image.",
@@ -1873,6 +1955,7 @@
   },
   {
    "uid": "q083",
+   "question_ckb": "وردەکارییەکانی ئەم وێنەیە وەسف بکە.",
    "image": "images/6333054847_854b033191_o.jpg",
    "question": "Describe the details in this photo.",
    "reference_answer": "In the photo, a woman's hand is holding a man's hand. The woman's hand is wearing a diamond wedding ring, while the man's hand is wearing a simple wedding band. It seems that the woman is in a white dress and the man is in a black suit, but only a part can be seen in this photo. The image is black and white, except the wedding ring and band. This photo is likely taken in a wedding.",
@@ -1899,6 +1982,7 @@
   },
   {
    "uid": "q084",
+   "question_ckb": "وێنەکە بە وردی وەسف بکە.",
    "image": "images/12673135324_0973fca7b2_o.jpg",
    "question": "Describe the image in detail.",
    "reference_answer": "In this image, I see a book, a pen, and a television on a table. The TV screen shows a man wearing a tie and a suit speaking in a park.",
@@ -1919,6 +2003,7 @@
   },
   {
    "uid": "q085",
+   "question_ckb": "کورسییەکەی ناو وێنەکە چ ڕەنگێکە؟",
    "image": "images/2653797190_f42908d6e5_o.jpg",
    "question": "What is the color of the chair in the image?",
    "reference_answer": "There is no chair in the image.",
@@ -1942,6 +2027,7 @@
   },
   {
    "uid": "q086",
+   "question_ckb": "ئەم وێنەیە لە کاتژمێر چەنددا گیراوە؟",
    "image": "images/3020281858_2d84b7bab7_o.jpg",
    "question": "At what time is this photo taken?",
    "reference_answer": "The photo is taken during the day.",
@@ -1972,6 +2058,7 @@
   },
   {
    "uid": "q087",
+   "question_ckb": "ئەم لاپتۆپە ماکبووکە یان لاپتۆپێکی ویندۆزە؟",
    "image": "images/1172644431_3dabdd34b5_o.jpg",
    "question": "Is this a Macbook or Windows laptop?",
    "reference_answer": "This is a Macbook, as indicated by the presence of the Apple logo on the keyboard.",
@@ -1992,6 +2079,7 @@
   },
   {
    "uid": "q088",
+   "question_ckb": "ئایا ئەم کاغەزەی ئاودەست بەکارهاتووە؟",
    "image": "images/990306359_60994704df_o.jpg",
    "question": "Is the toilet paper used?",
    "reference_answer": "The toilet paper has not been used because it was folded into a decorative shape.",
@@ -2015,6 +2103,7 @@
   },
   {
    "uid": "q089",
+   "question_ckb": "کام بالیف لە پێش بالیفەکانی دیکەوەیە؟",
    "image": "images/8063845568_6b183760bc_o.jpg",
    "question": "Which pillow is in front of the other pillows?",
    "reference_answer": "There are three pillows. The gray pillow in the middle with the red \"paper\" handprint pattern is in front of the other pillows. The other two pillows are white and have a red \"scissors\" handprint pattern and a \"stone\" handprint pattern, respectively.",
@@ -2036,6 +2125,7 @@
   },
   {
    "uid": "q090",
+   "question_ckb": "کام مەڕ لە پێش مەڕەکانی دیکەوەیە؟",
    "image": "images/965561501_0b7e9aed90_o.jpg",
    "question": "Which sheep is in front of the other sheep?",
    "reference_answer": "The sheep in front of the other sheep is a white sheep.",
@@ -2057,6 +2147,7 @@
   },
   {
    "uid": "q091",
+   "question_ckb": "لە وێنەکەدا کەشوهەوا چۆنە؟",
    "image": "images/3430256574_ab887d1df5_o.jpg",
    "question": "What is the weather like in the image?",
    "reference_answer": "In the image, the weather appears to be either sunny or cloudy.",
@@ -2083,6 +2174,7 @@
   },
   {
    "uid": "q092",
+   "question_ckb": "کام گوڵدان گەورەتر دیارە؟",
    "image": "images/9040237050_b0af7bbf73_o.jpg",
    "question": "Which vase looks larger?",
    "reference_answer": "The vase on the right appears larger. Both vases are white with blue and red flowers delicately painted on them.",
@@ -2102,6 +2194,7 @@
   },
   {
    "uid": "q093",
+   "question_ckb": "لەسەر شاشەکە چی پەخش دەکرێت؟",
    "image": "images/6406526537_1c876dded4_o.jpg",
    "question": "What is playing on the monitor?",
    "reference_answer": "There is no monitor in the image.",
@@ -2121,6 +2214,7 @@
   },
   {
    "uid": "q094",
+   "question_ckb": "لاپتۆپەکە چ ڕەنگێکە؟",
    "image": "images/4654958099_df8364a87f_o.jpg",
    "question": "What is the color of the laptop?",
    "reference_answer": "The color of the laptop is silver (or white). A black color sticker is on the laptop.",
@@ -2140,6 +2234,7 @@
   },
   {
    "uid": "q095",
+   "question_ckb": "چەترەکانی بازدانەخوارەوە لە ئاسماندا چ ڕەنگێکن؟",
    "image": "images/6705513453_b025140503_o.jpg",
    "question": "What are the colors of the parachutes in the sky?",
    "reference_answer": "There are three parachutes in the sky. The one on the left is light green. The one on the top right is orange. The one on the bottom right is blue.",
@@ -2160,6 +2255,7 @@
   },
   {
    "uid": "q096",
+   "question_ckb": "ئەو فڕۆکەیەی لە پاشەوەی وێنەکە دیارە هی کام کۆمپانیایە؟",
    "image": "images/6555470659_4c69a30b73_o.jpg",
    "question": "Which company owns the airplane displayed in the back of the image?",
    "reference_answer": "The airplane in the background of the image is owned by Virgin Airlines.",
